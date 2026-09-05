@@ -55,8 +55,13 @@ function computeLayout() {
   const chapters = NODES.filter(n => n.level === 0);
   const chapterPos = new Map(); // id → {x, y}
   chapters.forEach((ch, i) => {
-    const x = LAYOUT.CHAPTER_X0 + i * LAYOUT.CHAPTER_GAP;
+    let x = LAYOUT.CHAPTER_X0 + i * LAYOUT.CHAPTER_GAP;
     const y = LAYOUT.CHAPTER_Y;
+      // CommonBad 独立章节：与正常章节不是同距，缩短一半，让它靠近最后一个正常章节/选项节点
+      if (ch.id === 'Common' && i > 0) {
+        const prev = chapterPos.get(chapters[i - 1].id);
+        if (prev) x = prev.x + LAYOUT.CHAPTER_GAP / 2;
+      }
     chapterPos.set(ch.id, { x, y });
     ch._lx = x; ch._ly = y;
   });
@@ -1577,6 +1582,7 @@ function closeDetail() {
 const phoneContainer = document.getElementById('phone-container');
 const phoneScreen = document.getElementById('phone-screen');
 const phoneTopbar = document.getElementById('phone-topbar');
+const phoneBottom = document.getElementById('phone-bottom');
 const phoneImg = document.getElementById('phone-img');
 let phoneState = 'peeking';   // 'peeking' | 'show'
 let phonePinned = false;       // 是否锁定 (点击锁定 / 节点点击)
@@ -1837,7 +1843,7 @@ phoneContainer.addEventListener('mouseleave', function() {
 // 点击手机 — 锁定 or 关闭
 phoneContainer.addEventListener('click', function(e) {
   // 点击顶部 → 关闭
-  if (e.target === phoneTopbar || e.target === phoneImg) {
+  if (e.target === phoneTopbar || e.target === phoneBottom || e.target === phoneImg) {
     hidePhone();
     return;
   }

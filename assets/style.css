@@ -581,6 +581,15 @@ main { flex: 1; position: relative; overflow: hidden; background: var(--bg2); }
   transition: background 0.2s;
 }
 #phone-topbar:hover { background: rgba(128,128,128,0.1); }
+#phone-bottom {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 10%;
+  cursor: pointer;
+  border-radius: 0 0 16px 16px;
+  transition: background 0.2s;
+}
+#phone-bottom:hover { background: rgba(128,128,128,0.1); }
 #phone-screen .ps-meta { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
 #phone-screen .ps-meta .panel-tag { font-size:12px; padding:1px 6px; }
 #phone-screen .ps-summary {
@@ -612,6 +621,34 @@ main { flex: 1; position: relative; overflow: hidden; background: var(--bg2); }
   header .title { font-size: 14px; }
   #detail-panel { width: 100vw; max-width: 100vw; }
   #feedback-btn { left: 160px; padding: 6px 14px; font-size: 11px; }
+}
+
+/* 手机剧情查看器 — 移动端优化：居中、缩小、可上下点击收起 */
+@media (max-width: 768px) {
+  #phone-container {
+    left: 50%;
+    right: auto;
+    width: min(92vw, 400px);
+    height: min(72vh, 620px);
+    bottom: calc(-100% + 90px);
+    transform: translateX(-50%) rotate(0deg);
+  }
+  #phone-container.show,
+  #phone-container.node-pop {
+    bottom: 0;
+    transform: translateX(-50%) rotate(0deg);
+  }
+  #phone-screen {
+    top: 7%;
+    left: 9%;
+    right: 6%;
+    bottom: 12%;
+    padding: 12px 8px;
+    font-size: 13px;
+  }
+  #phone-screen .transcript-item .ti-text { font-size: 13px; }
+  #phone-topbar { height: 8%; }
+  #phone-bottom { height: 9%; }
 }
 
 /* ── 异议链接 — 粉色可点击 ── */

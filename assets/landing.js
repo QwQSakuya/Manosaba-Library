@@ -654,4 +654,14 @@
       }
     });
   });
+
+    /* ── 兜底跳转：GSAP 转场未初始化时（如减少动态效果/脚本异常），
+       仍保证 [data-go] 卡片可点击跳转 ── */
+    d.addEventListener('click', function (e) {
+      var goEl = e.target.closest ? e.target.closest('[data-go]') : null;
+      if (goEl && !goEl.classList.contains('hero-logo') && !goEl.classList.contains('logo')) {
+        // 若 GSAP 转场已处理，会 stopPropagation，不会走到这里。
+        location.href = goEl.dataset.go + '.html';
+      }
+    });
 })(window, document);

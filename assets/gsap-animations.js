@@ -144,6 +144,9 @@
         '.c-header,.gothic-frame',
         { autoAlpha: 1, y: 0, x: 0, scale: 1, rotation: 0, clearProps: 'transform,opacity' }
       );
+        // 即使系统/浏览器开启“减少动态效果”，也必须绑定 [data-go] 与站内链接跳转，
+        // 否则首页卡片/书页会变成不可点击。
+        initPageTransition();
       return;
     }
 
@@ -293,6 +296,12 @@
   }
 
   function runPageTransition(url) {
+    // 减少动态效果时不做转场动画，直接跳转，避免遮罩层残留或跳转失效。
+    if (w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      sessionStorage.setItem('pt-incoming', '1');
+      location.href = url;
+      return;
+    }
     var ov = d.createElement('div');
     ov.className = 'page-transition';
     ov.innerHTML =
