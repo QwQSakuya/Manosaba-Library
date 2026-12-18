@@ -42,16 +42,18 @@ interface Props {
   select: (i: number) => void;
   t: Translate;
   locale: Locale;
-  protect: boolean;
+  allowRed: boolean;
+  allowWings: boolean;
   animate: boolean;
   open: () => void;
 }
 
-export default function Cast({ ref, index, select, t, locale, protect, animate, open }: Props) {
+export default function Cast({ ref, index, select, t, locale, allowRed, allowWings, animate, open }: Props) {
   const rack = useRef<HTMLDivElement>(null);
   const fan = useRef<ReturnType<typeof mountFan> | null>(null);
   const [roll] = useState(Math.random);
-  const hall = roll < .08 ? 'red' : (!protect && roll < .10 ? 'wings' : 'default');
+  const hall = roll < .08 && allowRed ? 'red' :
+    roll >= .08 && roll < .10 && allowWings ? 'wings' : 'default';
   useEffect(() => {
     const controller = mountFan(rack.current!, index, select, animate);
     fan.current = controller;

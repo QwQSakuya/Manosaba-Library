@@ -10,6 +10,12 @@
 - 舊 import_story.py 匯入日常和壞結局，略過審判。新流程須補齊審判文本、標註及選擇關聯。
 - 目前 voice-map 直接匹配 25,856 行。以 voice-full 額外匹配 332 行為待驗證候選。未配音的旁白用可調閱讀速度。
 
+## Phase 2 圖片索引
+
+src/features/theatre/references.json 是 node.id 到有序、不重複的圖庫 ID 陣列。可用 UnityPy 1.25.4 執行 `python scripts/theatre_index.py <StreamingAssets/aa/StandaloneWindows64>` 重建。建置網站不依賴 Steam 安裝。工具從 ModifyBackgroundExtended 指令找出重複記錄的數字常值，按 Stills 圖層區分背景與插圖，未解出的動態別名留待核對。此索引不含台詞、逐句位置或條件分支，不會覆蓋原始劇本及標註器資料。
+
+閱讀器可在觸發點向 window 發出 `manosaba:story-cg` 自訂事件，detail 例如 `{"node":"0101Adv04","id":"Still_010_001"}`。首頁只接受該節點引用過且在進度範圍內的劇情 CG。此介面目前以模擬事件驗收。
+
 ## v2 設計約束（待 Phase 3 實作）
 
 建置入口接受舊格式，轉成有 schemaVersion、作品及自訂周目 ID 的中間資料。遷移需保留原始 ID、未知欄位、原文與出處。以完整備份測試往返，碰到衝突列出來源與差異，舊版匯出須報告有損欄位。主站與標註器使用相同測試資料。

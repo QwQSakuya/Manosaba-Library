@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import Theatre from '../features/theatre/Theatre';
 import type { Scene } from '../features/theatre/scenes';
+import { Collection, Progress } from '../features/theatre/Collection';
+import { useTheatre } from '../features/theatre/useTheatre';
 import Cast, { Portrait, type FanHandle } from '../features/cast/Cast';
 import { people } from '../features/cast/people';
 import { translate, languages, type Locale, type Translate } from '../i18n/interface';
@@ -20,14 +22,14 @@ function LiveLink({ id, t }: { id: keyof typeof external; t: Translate }) {
   </a>;
 }
 
-type Panel = 'menu' | 'search' | 'settings' | 'profile';
+type Panel = 'menu' | 'search' | 'settings' | 'profile' | 'collection';
 
 export default function Library({ scenes, logo }: { scenes: Scene[]; logo: string }) {
   const { prefs, update, reduced, animate, ready } = usePreferences();
   const { locale, theme, mode, protect } = prefs;
   const t = translate(locale);
   const [cast, setCast] = useState(false);
-  const [scene, setScene] = useState(0);
+  const theatre = useTheatre(scenes, protect ? prefs.progress : 12, ready);
   const [actor, setActor] = useState(0);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [query, setQuery] = useState('');
@@ -100,7 +102,7 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
   }
 
   const term = query.trim().toLowerCase();
-  const results = [
+  const results = panel !== 'search' ? [] : [
     ...people.map((entry, index) => ({
       name: entry.name[locale], image: entry.image,
       keys: [...Object.values(entry.name), entry.id, entry.no],
@@ -111,10 +113,14 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
         if (compact) setPanel('profile');
       },
     })),
-    ...scenes.map((entry, index) => ({
+    ...theatre.library.all.map(entry => ({
       name: entry.names[locale], image: entry.thumb,
       keys: [...Object.values(entry.names), entry.id],
-      choose: () => { setScene(index); go(false); },
+      choose: () => {
+        if (theatre.list.includes(entry)) theatre.choose(theatre.group, entry.id);
+        else theatre.preview(entry.id);
+        go(false);
+      },
     })),
   ].filter(entry => entry.keys.join(' ').toLowerCase().includes(term));
 
@@ -156,8 +162,10 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
           </div>
         </div>
       ) : cast ? <Cast ref={fan} index={actor} select={setActor} t={t} locale={locale}
-        protect={protect} animate={animate} open={() => changePanel('profile')} /> :
-        <Theatre scenes={scenes} index={scene} setIndex={setScene} locale={locale} t={t} />}
+        allowRed={theatre.library.stills.some(s => s.id === 'Still_700_001')}
+        allowWings={theatre.library.stills.some(s => s.id === 'Still_020_001')}
+        animate={animate} open={() => changePanel('profile')} /> :
+        <Theatre state={theatre} open={() => setPanel('collection')} locale={locale} t={t} />}
       {compact && !cast && <button className="quick-search" onClick={() => setPanel('search')}>
         <i className="lens" aria-hidden="true" />{t('query')}
       </button>}
@@ -169,7 +177,7 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
         <LiveLink id="workshop" t={t} />
       </footer>
 
-      <dialog ref={dialog} aria-labelledby="panel-title"
+      <dialog ref={dialog} aria-labelledby="panel-title" className={panel ?? ''}
         onCancel={event => { event.preventDefault(); changePanel(null); }}
         onClick={event => {
           if (event.target === event.currentTarget && event.detail > 0 &&
@@ -179,8 +187,11 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
           <h2 id="panel-title">{panel && t(panel)}</h2>
           <button aria-label={t('close')} onClick={() => changePanel(null)}>×</button>
         </div>
+        {panel === 'collection' && <Collection t={t} prefs={prefs} update={update}
+          state={theatre} dialog={dialog} finish={() => go(false)} />}
         {panel === 'menu' && <div className="directory">
           <button onClick={() => go(false)}>{t('home')} <span>→</span></button>
+          <button onClick={() => setPanel('collection')}>{t('collection')} <span>→</span></button>
           <button onClick={() => go(true)}>{t('cast')} <span>→</span></button>
           <button onClick={() => setPanel('search')}>{t('search')} <span>/</span></button>
           <button onClick={() => setPanel('settings')}>{t('settings')} <span>→</span></button>
@@ -220,6 +231,7 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
           {reduced && <p>{t('systemMotion')}</p>}
           <label>{t('protect')}<input type="checkbox" checked={protect}
             onChange={e => update({ protect: e.target.checked })} /></label>
+          {protect && <Progress t={t} prefs={prefs} update={update} />}
           <p>{t('protectHint')}</p>
         </div>}
         {panel === 'profile' && <div className="dossier">

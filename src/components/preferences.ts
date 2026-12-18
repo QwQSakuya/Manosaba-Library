@@ -7,11 +7,12 @@ export interface Preferences {
   mode: 'full' | 'fast';
   motion: boolean;
   protect: boolean;
+  progress: number;
 }
 
 const key = 'manosaba.ui.v2';
 const defaults: Preferences = {
-  locale: 'zh-Hans', theme: 'dark', mode: 'full', motion: true, protect: true,
+  locale: 'zh-Hans', theme: 'dark', mode: 'full', motion: true, protect: true, progress: 0,
 };
 
 function restore(): Preferences {
@@ -23,6 +24,8 @@ function restore(): Preferences {
       mode: saved.mode === 'fast' ? 'fast' : 'full',
       motion: saved.motion !== false,
       protect: saved.protect !== false,
+      progress: Number.isInteger(saved.progress) && saved.progress >= 0 && saved.progress <= 12
+        ? saved.progress : 0,
     };
   } catch {
     return defaults;
