@@ -47,3 +47,12 @@ deploy.bat
 promo-standalone/
 CAMERA_PLAN_V3.md
 SAAS_ANIMATION_PLAN.md
+
+# Static v2 build and local sibling checkout
+/node_modules/
+/.astro/
+/dist/
+/Manosaba-trial-tagger/
+.env
+.env.*
+!.env.example
