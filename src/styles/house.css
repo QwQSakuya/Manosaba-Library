@@ -1,0 +1,262 @@
+@font-face {
+  font-family: Cormorant;
+  src:url('../../assets/fonts/cormorantgaramond-500-italic-005.woff2') format('woff2');
+  font-style:italic;
+  font-display:swap;
+}
+main[data-page=theatre] {
+  --edge:clamp(28px,4.5vw,118px);
+  --head:clamp(82px,12svh,134px);
+  --foot:clamp(18px,3svh,55px);
+  --gold:#ffdab0;
+  --ivory:#fff9ef;
+  --hair:#f5ece253;
+  --curve:cubic-bezier(.19,.76,.18,1);
+  color:var(--ivory);
+}
+main[data-page=theatre] header {
+  top:0; height:var(--head); left:var(--edge); right:var(--edge); padding:0;
+  color:inherit; background:none; pointer-events:none; text-shadow:0 2px 12px #0c0a12;
+}
+[data-page=theatre] .brand { gap:12px; font:clamp(24px,2.13vw,42px)/1 Cormorant,serif; letter-spacing:-.032em; }
+[data-page=theatre] .brand img { width:clamp(36px,3vw,56px); }
+[data-page=theatre] .tools { gap:2px; margin-right:-10px; }
+[data-page=theatre] .tools button { width:46px; justify-content:center; }
+[data-page=theatre] .tools button span { display:none; }
+.house-links {
+  position:absolute; left:50%; transform:translateX(-50%); width:max-content; display:flex;
+  gap:clamp(22px,3.2vw,78px); white-space:nowrap; pointer-events:auto;
+  font:500 clamp(15px,1.1vw,21px) var(--ui); letter-spacing:.065em;
+}
+.house-links a {
+  position:relative; display:flex; align-items:center; gap:4px; min-height:44px;
+  transition:color .3s;
+}
+.house-links a span { font:13px Georgia,serif; opacity:.73; transition:translate .35s; }
+.house-links a::after {
+  content:''; position:absolute; inset:auto 0 4px; height:1px; background:currentColor;
+  transform-origin:right; transform:scaleX(0); transition:transform .45s var(--curve);
+}
+.house-links a:is(:hover,:focus-visible)::after { transform:scaleX(1); transform-origin:left; }
+.house-links a:hover span { translate:2px -2px; }
+main[data-page=theatre][data-theme=light] header :is(button,a) { color:inherit; }
+main[data-page=theatre][data-theme=light] header :is(button,a):hover { color:var(--gold); }
+main[data-page=theatre][data-theme=light] .collection {
+  --shelf-bg:#f6f1e6; --gold:#913128; --ivory:#2a1e25; --hair:#3e261f38;
+}
+main[data-page=theatre][data-theme=light] .collection::before {
+  inset-block-start:-2svh; background:linear-gradient(transparent,var(--shelf-bg) 2svh);
+}
+.theatre { height:100svh; height:100dvh; min-height:320px; user-select:none; background:#100d13; }
+.projection, .exposure, .exposure img, .shade, .sunbeam, .motes {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none;
+}
+.projection { overflow:hidden; }
+.sunbeam { transform-origin:16% 29%; transition:transform 1.2s ease-out; }
+.motes { transition:transform 1.3s ease-out; }
+main[data-mode=full][data-motion=on] .sunbeam { transform:rotate(var(--ray,0deg)); }
+main[data-mode=full][data-motion=on] .motes { transform:translate(var(--mx,0),var(--my,0)); }
+.exposure { background:#130e13; }
+.exposure[data-category=ending] img:not(.underlay) { object-fit:contain; padding-block:var(--head) var(--foot); }
+.shade {
+  background:linear-gradient(180deg,#08060bda,#0b080e4d 15%,transparent 33% 58%,#0c080e50 69%,#09060de8 100%),
+    radial-gradient(ellipse at 49% 46%,transparent 34%,#09071244 74%,#08040c88);
+}
+.sunbeam {
+  background:conic-gradient(from 115deg at 16% 29%,transparent 0deg,#a1ccff26 4deg,transparent 6deg,#ffe3c61c 10deg,transparent 15deg);
+  mix-blend-mode:screen; mask-image:radial-gradient(ellipse at 38% 53%,black 10%,transparent 52%);
+}
+.motes i {
+  position:absolute; aspect-ratio:1; border-radius:50%; background:#fff2be;
+  box-shadow:0 0 5px 1px #ffb36294; animation:float-up linear infinite;
+}
+@keyframes float-up {
+  0%,100% { opacity:0; }
+  0% { transform:translate(0,8vh); }
+  33% { opacity:.74; }
+  58% { opacity:.18; }
+  73% { opacity:.64; }
+  100% { transform:translate(var(--sway),-18vh); }
+}
+[data-page=theatre] button.moth.first {
+  top:32%; left:35%; width:clamp(33px,3.1vw,58px); color:#ffe5ac;
+  animation:float-wing 15s ease-in-out infinite alternate;
+}
+[data-page=theatre] .moth.second {
+  top:54%; right:29%; width:clamp(20px,2vw,38px); color:#ffbd8c;
+  animation:float-wing 12s -9s ease-in-out infinite alternate-reverse;
+}
+@keyframes float-wing {
+  0% { translate:-8px 0; }
+  42% { translate:3vw -2vh; }
+  76% { translate:5vw 5vh; }
+  100% { translate:6vw 3vh; }
+}
+[data-page=theatre] .moth.first:is(:hover,:focus-visible) { animation-play-state:paused; }
+[data-page=theatre][data-mode=fast] .moth { animation:none; }
+[data-page=theatre]:not([data-shelf=closed]) .moth.first { visibility:hidden; }
+[data-page=theatre]:not([data-shelf=closed]) .moth.second { display:none; }
+
+/* A single incoming print, cut along panes of light. */
+.projection[data-cut=glass] .current { animation:pane-wipe .76s var(--curve) both; }
+.projection[data-cut=glass] .scene { animation:glide .8s var(--curve) both; }
+.projection[data-cut=glass][data-reverse=true] .current { animation-name:pane-back; }
+.projection[data-cut=quick] .current { animation:soft-cut .16s ease-out both; }
+.refraction {
+  position:absolute; width:50%; height:100%; top:0; left:0;
+  background:linear-gradient(90deg,transparent 23%,#f69c6036 48%,#ffe9c956 49.8%,transparent 50%,#e7ba8642 50.2%,transparent 50.6% 57%,#beecff22 58%,transparent 65%);
+  mix-blend-mode:screen; transform:skew(-15deg);
+  animation:refraction .76s var(--curve) both;
+}
+.projection[data-reverse=true] .refraction { left:auto; right:0; scale:-1 1; }
+@keyframes pane-wipe {
+  from { clip-path:polygon(0 0,0% 0,-18% 100%,0 100%); }
+  to { clip-path:polygon(0 0,119% 0,101% 100%,0 100%); }
+}
+@keyframes pane-back {
+  from { clip-path:polygon(100% 0,100% 0,118% 100%,100% 100%); }
+  to { clip-path:polygon(100% 0,-19% 0,-1% 100%,100% 100%); }
+}
+@keyframes refraction {
+  from { translate:-68% 0; opacity:0; }
+  24%,72% { opacity:1; }
+  to { translate:170% 0; opacity:0; }
+}
+@keyframes glide { from { transform:scale(1.06); } }
+@keyframes soft-cut { from { opacity:0; } }
+[data-page=theatre][data-mode=full] .projection { animation:glide 2.2s var(--curve); }
+[data-page=theatre] .scene { animation:none; }
+.theatre .playbill {
+  position:absolute; left:var(--edge); right:var(--edge); bottom:max(6svh,24px);
+  display:flex; align-items:end; justify-content:space-between; gap:20px;
+}
+.playbill[inert] { visibility:hidden; }
+.scene-credit { text-shadow:0 2px 24px #110b1385; }
+.credit-copy { animation:credit .58s var(--curve) both; }
+@keyframes credit { from { opacity:.16; transform:translateY(11px); } }
+.theatre .credit-copy h1 {
+  margin:0 0 .13em -.036em; font:400 min(9.2vw,16.7svh)/1 Cormorant,serif;
+  letter-spacing:-.038em; animation:none;
+}
+.credit-copy h1::first-letter { font-style:italic; }
+.theatre h1[data-long=true] { font-size:min(8.3vw,15svh); }
+.scene-kicker {
+  display:flex; align-items:center; gap:clamp(18px,2.1vw,44px);
+  height:44px; white-space:nowrap; font:500 14px var(--ui); letter-spacing:.12em;
+}
+.position { display:flex; align-items:center; gap:13px; font-variant-numeric:tabular-nums; }
+.position i { width:clamp(34px,4.1vw,88px); height:1px; background:var(--hair); }
+.scene-kicker a {
+  display:flex; align-items:center; height:100%; gap:12px;
+  font:clamp(17px,1.4vw,26px) var(--serif); letter-spacing:.21em;
+}
+.scene-kicker a:lang(en) { font:16px var(--ui); letter-spacing:.025em; }
+.scene-kicker a span { font:16px Georgia,serif; transition:translate .35s var(--curve); }
+.scene-kicker a:hover span { translate:3px -3px; }
+.film-controls { width:clamp(300px,30vw,640px); }
+.film-bar { display:flex; align-items:center; gap:13px; }
+.film-bar>span { flex:1; margin:0 6px; }
+.film-bar button { min-width:40px; min-height:44px; font:26px Georgia,serif; transition:translate .35s; }
+.film-bar button:disabled { opacity:.34; cursor:default; }
+.film-bar .choose-scene { font:15px var(--ui); letter-spacing:.12em; }
+.film-bar button:nth-last-child(2):hover { translate:-4px; }
+.film-bar button:last-child:hover { translate:4px; }
+.previews {
+  animation:fan-enter .9s var(--curve);
+  display:flex; justify-content:end; align-items:center; gap:1.25%;
+  height:clamp(70px,min(7.1vw,12svh),145px); margin-bottom:clamp(15px,2.1svh,36px);
+}
+.previews button {
+  --bend:0deg; --rise:0%;
+  position:relative; flex:1 1 0; height:100%; min-width:0; overflow:hidden;
+  transform:translateY(var(--rise)) rotate(var(--bend));
+  transition:flex-grow .4s var(--curve),transform .48s var(--curve),opacity .4s;
+  opacity:.83;
+}
+.previews button[data-offset="-4"] { --bend:-10deg; --rise:10%; }
+.previews button[data-offset="-3"] { --bend:-8deg; --rise:4%; }
+.previews button[data-offset="-2"] { --bend:-6deg; --rise:0%; }
+.previews button[data-offset="-1"] { --bend:-4deg; --rise:-3%; }
+.previews button[data-offset="1"] { --bend:4deg; --rise:-3%; }
+.previews button[data-offset="2"] { --bend:6deg; --rise:0%; }
+.previews button[data-offset="3"] { --bend:8deg; --rise:4%; }
+.previews button[data-offset="4"] { --bend:10deg; --rise:10%; }
+.previews img { display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.previews button::after { content:''; position:absolute; inset:0; box-shadow:inset 0 0 0 1px #f0e6d645; }
+.previews button[data-offset="0"] { opacity:1; flex-grow:4.6; max-width:42%; --rise:-6%; }
+.previews button[aria-current]::after { box-shadow:inset 0 0 0 1px #fff8ebd1; }
+@keyframes fan-enter { from { opacity:0; transform:translateY(24px) scale(.95); } }
+@media(hover:hover) {
+  .previews:has(button:hover) button[aria-current]:not(:hover) { flex-grow:1.4; }
+  .previews button:hover { opacity:1; flex-grow:4.6; --rise:-10%; --bend:0deg; }
+}
+.previews button:focus-visible { opacity:1; flex-grow:4.6; }
+@media(min-width:1061px) and (max-width:1220px) {
+  .house-links { gap:2vw; font-size:14px; }
+}
+@media(max-width:1060px) {
+  .house-links { position:static; transform:none; gap:2.3vw; font-size:14px; letter-spacing:0; }
+  [data-page=theatre] .tools button { width:40px; }
+  .house-links a span { display:none; }
+}
+@media(max-width:800px) {
+  main[data-page=theatre] { --edge:5.5vw; --head:118px; --foot:max(14px,env(safe-area-inset-bottom)); }
+  main[data-page=theatre] header { height:71px; }
+  .house-links { position:absolute; inset:65px 0 auto; width:auto; justify-content:space-between; letter-spacing:.06em; }
+  .house-links:lang(ja),.house-links:lang(en) { font-size:clamp(11px,3.2vw,14px); letter-spacing:0; }
+  [data-page=theatre] .brand img { width:34px; }
+  [data-page=theatre] .tools button { width:38px; }
+  [data-page=theatre] .quick-search { top:calc(var(--head) + 6px); }
+  .film-controls { width:40%; min-width:235px; }
+  .scene-kicker { font-size:12px; gap:18px; }
+  .scene-kicker a { font-size:16px; gap:8px; }
+  .position { gap:9px; }
+  .position i { width:30px; }
+  .film-bar { gap:6px; }
+  .film-bar button { font-size:22px; }
+}
+@media(max-width:680px) and (min-height:561px) {
+  .theatre .playbill { flex-direction:column; align-items:start; bottom:calc(var(--foot) + 1svh); gap:3.6svh; }
+  .theatre .credit-copy h1 { font-size:min(21vw,11svh); margin-bottom:0; }
+  .theatre h1[data-long=true] { font-size:min(18vw,10svh); }
+  .film-controls { width:100%; }
+  .previews { height:min(17vw,9svh); margin-bottom:1.5svh; }
+  .previews button:is([data-offset="-4"],[data-offset="4"]) { display:none; }
+  .previews button[data-offset="0"] { flex-grow:3.7; }
+  [data-page=theatre] button.moth.first { top:29%; left:17%; }
+  [data-page=theatre] .moth.second { top:48%; right:17%; }
+  .shade { background:linear-gradient(#09070af2, #100d15a1 14%, transparent 33% 52%,#0b08109d 67%,#0b080ef5); }
+}
+@media(max-width:365px) {
+  [data-page=theatre] .brand { font-size:21px; gap:7px; }
+  [data-page=theatre] .tools button { width:34px; }
+  .house-links { font-size:13px; }
+}
+@media(max-height:560px) {
+  main[data-page=theatre] { --edge:3.5vw; --foot:4px; --head:56px; }
+  main[data-page=theatre] header { height:var(--head); }
+  [data-page=theatre] .brand { font-size:21px; gap:7px; }
+  [data-page=theatre] .brand img { width:30px; }
+  .theatre .playbill { bottom:2svh; }
+  .theatre .credit-copy h1 { font-size:min(9.5vw,16svh); margin-bottom:0; }
+  .previews { height:14svh; margin-bottom:10px; }
+  .film-controls { width:32%; min-width:218px; }
+  .film-bar button { font-size:19px; min-width:36px; }
+  .house-links { position:static; transform:none; font-size:13px; }
+  [data-page=theatre] .resume { margin:0; padding:4px 0; }
+  [data-page=theatre] .quick-search { top:var(--head); }
+}
+@media(max-width:710px) and (max-height:560px) {
+  main[data-page=theatre] { --head:94px; }
+  main[data-page=theatre] header { height:46px; }
+  .house-links { position:absolute; top:46px; }
+}
+@media(max-width:530px) and (max-height:560px) {
+  .previews,.position i { display:none; }
+  .film-controls { min-width:125px; }
+  .film-bar>span,.film-bar i { display:none; }
+  .film-bar .choose-scene { font-size:12px; }
+  .scene-kicker { gap:8px; }
+  .scene-kicker a,.scene-kicker a:lang(en) { font-size:12px; letter-spacing:0; gap:3px; }
+  .position { display:none; }
+}

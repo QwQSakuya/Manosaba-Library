@@ -54,6 +54,19 @@ test('a temporary frame survives reload and the first input restores the exact s
   }
 });
 
+test('selecting another category keeps its order on the next step and preserves the user list', () => {
+  const saved = ['Background_012_001', 'Background_009_001'];
+  const library = at(12, saved);
+  for (const group of ['background', 'stills', 'kari', 'ending']) {
+    const reel = { ...empty, saved, group, selected: library[group].at(-1).id };
+    const { list, index } = playback(reel, library);
+    const after = advance(reel, list, index, 1);
+    assert.equal(after.selected, library[group][0].id);
+    assert.equal(after.group, group);
+    assert.deepEqual(after.saved, saved);
+  }
+});
+
 test('missing lists, corrupt storage and duplicate saves degrade safely', () => {
   assert.deepEqual(restoreReel('{'), empty);
   const reel = restoreReel('{"group":"saved","saved":["missing","missing",1]}');

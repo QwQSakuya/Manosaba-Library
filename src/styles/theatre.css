@@ -28,14 +28,12 @@ section {
   min-height: 430px;
   touch-action: pan-y pinch-zoom;
 }
-header, .pager {
+header {
   position: absolute;
   display: flex;
   align-items: center;
   gap: 14px;
   top: 4vh;
-}
-header {
   z-index: 2;
   left: 4%;
   letter-spacing: .17em;
@@ -44,66 +42,18 @@ header {
 }
 small { font: 11px monospace; letter-spacing: .13em; }
 header small { display: block; margin-top: 4px; font-size: 10px; }
-.pager { right: 5%; font-size: 23px; }
-.counter, .strip span {
-  font: 500 12px/1.3 system-ui, sans-serif;
-  font-variant-numeric: lining-nums tabular-nums;
-  letter-spacing: .075em;
-  white-space: nowrap;
-}
-.counter { font-size: clamp(14px, 1.12vw, 18px); }
-.counter span { color: #e2d5c4; font-weight: 400; }
-.pager button { width: 48px; height: 48px; font-family: Georgia, serif; }
-.scene, .shade {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
-}
-.shade {
-  background: linear-gradient(0deg,#100e11ec,transparent 60%,#0c0a0e96),
-    linear-gradient(90deg,#110d12a6,transparent 68%);
-}
-.caption { position: absolute; left: 7%; bottom: 20%; }
 h1 { margin: 0 0 .12em -.035em; font: min(10vw,19vh)/1 Cormorant, Georgia, serif; letter-spacing: -.055em; }
 h2 { margin: 0; font-size: clamp(21px,2.3vw,44px); letter-spacing: .24em; }
-.caption a {
-  display: inline-block;
-  padding-block: 12px;
-  margin-top: 2.5vh;
-  font-size: 14px;
-  letter-spacing: .15em;
-  border-bottom: 1px solid #e8c19799;
-}
-nav { position: absolute; left: 57%; bottom: 14%; right: 2%; }
-nav small { display: flex; align-items: center; gap: 1em; margin-bottom: 16px; }
-nav small::after { content: ''; height: 1px; flex: 1; background: #fff6; }
-.strip { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
-.strip button { position: relative; aspect-ratio: 1.5; overflow: hidden; }
-.strip img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: .83; }
-.strip span { position: absolute; bottom: 6px; right: 8px; text-shadow: 0 1px 4px black; }
 @media (prefers-reduced-motion: no-preference) {
-  .scene { animation: settle .75s ease-out; }
   h1 { animation: enter .42s ease-out; }
-  .strip img { transition: transform .5s; }
-  .strip button:hover img { transform: scale(1.08); }
 }
-@keyframes settle { from { transform: scale(1.045); } }
 @keyframes enter { from { opacity: .35; transform: translateY(10px); } }
 @media (max-width: 760px) and (orientation: portrait) {
-  .caption { bottom: 31%; }
   h1 { font-size: min(18vw,12vh); }
-  nav { left: 7%; right: 7%; bottom: 7%; }
-  .strip { gap: 7px; }
   header { font-size: 14px; gap: 8px; }
   header img { width: 36px; height: 36px; }
   header small { font-size: 8px; }
-  .pager { gap: 0; right: 2%; font-size: 18px; }
 }
 @media (max-height: 500px) {
   section { min-height: 310px; }
-  .caption, nav { bottom: 8%; }
-  .caption a { margin-top: 0; }
 }

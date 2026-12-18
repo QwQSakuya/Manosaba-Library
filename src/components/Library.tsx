@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { flushSync } from 'react-dom';
 import Theatre from '../features/theatre/Theatre';
 import type { Scene } from '../features/theatre/scenes';
-import { Collection, Progress } from '../features/theatre/Collection';
+import { Progress, type Shelf } from '../features/theatre/Collection';
 import { useTheatre } from '../features/theatre/useTheatre';
 import Cast, { Portrait, type FanHandle } from '../features/cast/Cast';
 import { people } from '../features/cast/people';
@@ -23,7 +23,7 @@ function LiveLink({ id, t }: { id: keyof typeof external; t: Translate }) {
   </a>;
 }
 
-type Panel = 'menu' | 'search' | 'settings' | 'profile' | 'collection';
+type Panel = 'menu' | 'search' | 'settings' | 'profile';
 
 export default function Library({ scenes, logo }: { scenes: Scene[]; logo: string }) {
   const { prefs, update, reduced, animate, ready } = usePreferences();
@@ -31,6 +31,7 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
   const t = translate(locale);
   const [cast, setCast] = useState(false);
   const [story, setStory] = useState(false);
+  const [shelf, setShelf] = useState<Shelf>('closed');
   const theatre = useTheatre(scenes, protect ? prefs.progress : 12, ready);
   const [actor, setActor] = useState(0);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -58,6 +59,7 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
       const atlas = /^#story(?:\/|$)/.test(location.hash);
       if (route !== cast || atlas !== story) {
         setPanel(null);
+        if (route || atlas) setShelf('closed');
         setCast(route);
         setStory(atlas);
       }
@@ -101,6 +103,7 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
 
   function go(toCast: boolean) {
     setPanel(null);
+    setShelf('closed');
     location.hash = toCast ? 'cast' : 'theatre';
     setStory(false);
     setCast(toCast);
@@ -122,8 +125,7 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
       name: entry.names[locale], image: entry.thumb,
       keys: [...Object.values(entry.names), entry.id],
       choose: () => {
-        if (theatre.list.includes(entry)) theatre.choose(theatre.group, entry.id);
-        else theatre.preview(entry.id);
+        theatre.choose(theatre.list.includes(entry) ? theatre.group : entry.category, entry.id);
         go(false);
       },
     })),
@@ -131,23 +133,30 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
 
   return (<>
     <main inert={shot} data-theme={theme} data-mode={mode} data-motion={animate ? 'on' : 'off'}
-      data-page={story ? 'story' : cast ? 'cast' : 'theatre'} data-profile={panel === 'profile'}>
+      data-page={story ? 'story' : cast ? 'cast' : 'theatre'} data-profile={panel === 'profile'} data-shelf={shelf}>
       <header>
         <button className="brand" onClick={event => {
           knock(event.currentTarget);
-          if (cast || story) go(false);
-        }} aria-label={t('home')}>
+          if (cast || story || shelf !== 'closed') go(false);
+        }} aria-label={t('brand') + ' · ' + t('home')}>
           <img alt="" src={logo} width="48" height="48" />
-          <span>{t('brand')}{locale !== 'en' && <small>MANOSABA LIBRARY</small>}</span>
+          {!cast && !story ? <span lang="en">Manosaba <i>Library</i></span> :
+            <span>{t('brand')}{locale !== 'en' && <small>MANOSABA LIBRARY</small>}</span>}
         </button>
+        {!story && !cast && <nav className="house-links" aria-label={t('menu')}>
+          <a href="#story">{t('story')}</a>
+          <a href="#cast">{t('cast')}</a>
+          <LiveLink id="gallery" t={t} />
+          <LiveLink id="workshop" t={t} />
+        </nav>}
         <div className="tools">
-          <button onClick={() => setPanel('search')} aria-label={t('search')}>
+          <button onClick={() => setPanel('search')} aria-label={t('search')} title={t('search')}>
             <i className="lens" aria-hidden="true" /><span>{t('search')}</span>
           </button>
-          <button onClick={() => setPanel('settings')} aria-label={t('settings')}>
+          <button onClick={() => setPanel('settings')} aria-label={t('settings')} title={t('settings')}>
             <i className="sliders" aria-hidden="true" /><span>{t('settings')}</span>
           </button>
-          <button onClick={() => setPanel('menu')} aria-label={t('menu')}>
+          <button onClick={() => setPanel('menu')} aria-label={t('menu')} title={t('menu')}>
             <span>{t('menu')}</span><i className="bars" aria-hidden="true" />
           </button>
         </div>
@@ -172,13 +181,13 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
         allowRed={theatre.library.stills.some(s => s.id === 'Still_700_001')}
         allowWings={theatre.library.stills.some(s => s.id === 'Still_020_001')}
         animate={animate} open={() => changePanel('profile')} /> :
-        <Theatre state={theatre} open={() => setPanel('collection')} locale={locale} t={t} />}
-      {compact && !cast && !story && <button className="quick-search" onClick={() => setPanel('search')}>
+        <Theatre state={theatre} prefs={prefs} update={update} shelf={shelf} setShelf={setShelf} t={t} animate={animate && !compact} />}
+      {compact && !cast && !story && shelf === 'closed' && <button className="quick-search" onClick={() => setPanel('search')}>
         <i className="lens" aria-hidden="true" />{t('query')}
       </button>}
       {ready && <Butterflies animate={animate} t={t} />}
-      {!story && <footer>
-        <button onClick={() => go(!cast)}>{t(cast ? 'home' : 'cast')}　→</button>
+      {cast && <footer>
+        <button onClick={() => go(false)}>{t('home')}　→</button>
         <a href="#story">{t('story')}</a>
         <LiveLink id="gallery" t={t} />
         <LiveLink id="workshop" t={t} />
@@ -194,11 +203,9 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
           <h2 id="panel-title">{panel && t(panel)}</h2>
           <button aria-label={t('close')} onClick={() => changePanel(null)}>×</button>
         </div>
-        {panel === 'collection' && <Collection t={t} prefs={prefs} update={update}
-          state={theatre} dialog={dialog} finish={() => go(false)} />}
         {panel === 'menu' && <div className="directory">
           <button onClick={() => go(false)}>{t('home')} <span>→</span></button>
-          <button onClick={() => setPanel('collection')}>{t('collection')} <span>→</span></button>
+          <button onClick={() => { go(false); setShelf('row'); }}>{t('collection')} <span>→</span></button>
           <button onClick={() => go(true)}>{t('cast')} <span>→</span></button>
           <a href="#story" onClick={() => setPanel(null)}>{t('story')} <span>→</span></a>
           <button onClick={() => setPanel('search')}>{t('search')} <span>/</span></button>

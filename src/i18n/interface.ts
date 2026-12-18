@@ -84,6 +84,8 @@ const labels = {
   protect: ['防剧透','防劇透','ネタバレ防止','Spoiler protection'],
   protectHint: ['按已完成章节筛选。未确认章节的图片仅在全收集时显示。','按已完成章節篩選。未確認章節的圖片僅在全收集時顯示。','クリアした章まで表示。章が未確認の画像は全回収時のみ表示。','Shows completed chapters. Unplaced images are reserved for full completion.'],
   collection: ['选景','選景','場面選択','Scenes'],
+  seeAll: ['查看全部','查看全部','一覧へ','View all'],
+  collapse: ['收起图集','收起圖集','閉じる','Collapse'],
   featured: ['精选','精選','厳選','Highlights'],
   all: ['剧情顺序','劇情順序','物語順','Story order'],
   background: ['场景背景','場景背景','背景','Backgrounds'],
