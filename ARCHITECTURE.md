@@ -18,6 +18,12 @@ src/features/cast/fan.ts 管理拖牌、滾輪、鍵盤及動畫，靜止時停�
 
 src/features/theatre/reel.ts 管理可見片單和播放位置，useTheatre.ts 將原始圖片 ID、片單順序及臨時圖片存入 manosaba.theatre.v2。降低進度不會刪除收藏。顯示臨時圖片時的首次手動切換只撤掉該圖片。讀取進度時，無可見圖片的片單暫時退回精選。
 
+## Phase 3 劇情資料
+
+Astro 的 src/pages/story/[...key].json.js 在建置階段執行 scripts/story.mjs。入口 story/index.json 含節點摘要、章節歸屬及分型連結，story/audit.json 提供核對報告。依序讀取 story/{act}/{chapter}.json、.ja.json 或 .media.json 即可取得當章簡中與標註、日文和演出資料。保留每周目自己的 common 檔。靜態部署沿用 dist，讀取時需套用網站 base。
+
+建置使用現有資料與已生成的 data/story-ja.json 和 data/story-media.json。若更新本機劇本，依 DATA_FORMAT.md 重新生成三個索引。腳本及原始資料只在建置端讀取，首頁不載入劇情包。
+
 ## 目標架構
 
 1. 作品設定檔指定作品 ID、品牌、語言、素材根目錄與周目。首個作品為 manosaba。每個作者可用自有資料建置獨立網站。

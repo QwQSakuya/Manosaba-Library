@@ -17,6 +17,7 @@ const locations = [
 
 import manifest from '../../../data/gallery-manifest.json';
 import references from './references.json';
+import { theatreChapters } from '../../../scripts/story.mjs';
 import type { Locale } from '../../i18n/interface';
 
 const files = import.meta.glob<string>(
@@ -48,7 +49,12 @@ export interface Scene {
 
 // Chapter numbers represent completed chapters. 12 means cleared including extras.
 const order = new Map<string, string[]>();
-for (const [node, ids] of Object.entries(references)) {
+const chapters = theatreChapters();
+function sequence(node: string) {
+  const section = chapters.get(node);
+  return section ? section.progress * 3 + section.stage : Infinity;
+}
+for (const [node, ids] of Object.entries(references).sort(([a], [b]) => sequence(a) - sequence(b))) {
   for (const id of ids) {
     if (!order.has(id)) order.set(id, []);
     order.get(id)!.push(node);
@@ -67,8 +73,7 @@ for (const item of manifest.items) {
   const id = item.id;
   const nodes = order.get(id) ?? [];
   // Finishing a chapter does not imply the reader visited its bad endings.
-  const first = nodes.find(node => !node.includes('Bad'));
-  const chapter = first ? Number(first[3]) + (first[1] === '2' ? 5 : 0) : 12;
+  const chapter = chapters.get(nodes[0])?.progress ?? 12;
   const index = locations.findIndex(row => 'Background_' + row[0] === id);
   const tag = id.slice(id.indexOf('_') + 1).replaceAll('_', '·');
   const [cn, tw, jp, en] = labels[category].map(label => label + ' ' + tag);

@@ -16,10 +16,16 @@ src/features/theatre/references.json 是 node.id 到有序、不重複的圖庫 
 
 閱讀器可在觸發點向 window 發出 `manosaba:story-cg` 自訂事件，detail 例如 `{"node":"0101Adv04","id":"Still_010_001"}`。首頁只接受該節點引用過且在進度範圍內的劇情 CG。此介面目前以模擬事件驗收。
 
-## v2 設計約束（待 Phase 3 實作）
+## Phase 3 靜態資料契約
 
-建置入口接受舊格式，轉成有 schemaVersion、作品及自訂周目 ID 的中間資料。遷移需保留原始 ID、未知欄位、原文與出處。以完整備份測試往返，碰到衝突列出來源與差異，舊版匯出須報告有損欄位。主站與標註器使用相同測試資料。
+所有輸出含 schemaVersion 2 和 work。定位使用 work、act、node.id 及 dialogue.label，若同一提示在同一腳本出現多次，另存演出 cursor。兩周目重用 Common 系列 ID，禁止扁平合併。章節採父節點關係，0205Adv06 至 09 隸屬 act02/06。
 
-媒體事件使用台詞定位、前後順序、資產 ID、聲道、條件及開始／停止動作。Steam 原劇本第一案 Adv04 已抽樣核對 244 行；Narrative077 到 078 間涉及 Still_010_001 和 BGM 切換。逐章驗證別名、條件、子腳本、跳轉、倒退時的媒體狀態。未能判明的步驟留待人工校對。
+原始 nodes 與發布標註分欄保留。objections 優先按標註器 optionId 取出所有對應選項，再退回有效的舊 choiceId。0205Trial20 的第四處異議同時指向 Choice007 和 Choice008，仍須按原備註處理循環。parentChoice 可附 __ev_ 或 __wit_ 及從零起算的巢狀分支索引。scripts/annotations.mjs 支援備份、單檔、合併檔和片段的同格式往返，保留未知欄位。重複 ID 記錄兩個位置與差異欄位。跨格式匯出會拒絕有損轉換。
+
+重建時從專案根目錄依次執行 `node scripts/story_locales.mjs <本機雙語劇本目錄>`、`python scripts/story_media.py <StreamingAssets/aa/StandaloneWindows64>`、`python scripts/theatre_index.py`。需要 UnityPy 1.25.4。建置時核對標籤順序的 SHA-256，避免劇本更新後繼續套用舊的演出位置。中日文專有標記需交給閱讀器白名單處理。
+
+演出檔按 node.id 提供 prints、voices 及 events。order 指抽取順序，line 為來源位置，cursor 為此前已出現的文字指令數，after 與 before 是相鄰標籤。op、ref 保留指令種類與參照，音訊另列 channel 和檔案路徑。BeginIf 保留條件文字，禁止以 JavaScript 直接求值。script、auxiliary 和 cross-act 連線只是腳本中的跳轉目標。日常選項取 choice 連線與提示位置，不能把 nextId 當成所有選項的共同結果。
+
+待核實項目見 story/audit.json。Sfx_87 出現在兩周目的 CommonBad02，0205Adv08 有一條沒有音樂 ID 的 PlayBgm，0206Trial02 的 Bgm_47_1 只找到 Intro。0201Bad01 有未指名的圖層操作，0205Adv05 的 Toast_111 僅有日文，0103Trial07_Choice001 尚未判定正誤。系統保留這些項目，沒有補寫台詞、音訊或判決。
 
 Wiki 來源記錄條目、作者或社群、URL、引用位置、授權、查閱日期與劇透範圍。設定集照片檔名和印刷頁碼分開記錄。
