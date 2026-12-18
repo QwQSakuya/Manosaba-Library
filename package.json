@@ -14,7 +14,11 @@
   },
   "dependencies": {
     "@astrojs/react": "7.1.10",
+    "@fontsource-variable/bodoni-moda": "5.3.1",
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource-variable/noto-serif-sc": "5.3.2",
     "astro": "7.5.2",
+    "gsap": "3.15.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

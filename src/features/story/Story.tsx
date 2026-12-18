@@ -33,7 +33,7 @@ export default function Story(props: Props) {
     set(next);
   }
   return data ? <MapView {...props} data={data} place={place} navigate={navigate} /> :
-    <div className="atlas pending">{error ? <button onClick={retry}>{props.t('missing')} · {props.t('retry')}</button> : '◇'}</div>;
+    <div className="atlas pending" role="status">{error ? <button onClick={retry}>{props.t('missing')} · {props.t('retry')}</button> : props.t('story')}</div>;
 }
 
 function Arrow({left = false}) {

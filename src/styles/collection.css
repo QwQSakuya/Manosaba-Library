@@ -52,7 +52,6 @@
 .progress-select { font: 13px var(--ui); white-space: nowrap; gap: 10px; }
 .progress-select select { cursor: pointer; color: var(--accent); }
 .curator { justify-content: space-between; margin: 10px 0 14px; font: 13px var(--ui); opacity: .78; }
-.curator span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .contact-sheet article { min-width: 0; scroll-margin-top: 190px; }
 .frame { position: relative; display: block; width: 100%; aspect-ratio: 2; overflow: hidden; background: #09080d; }
@@ -80,7 +79,8 @@
 .contact-sheet article { content-visibility: auto; contain-intrinsic-size: auto 200px; }
 .collection .groups button { touch-action: pan-x pan-y; }
 .contact-sheet [data-active=true] .frame { outline: 1px solid var(--accent); outline-offset: -1px; }
-.frame-actions { min-height: 48px; gap: 4px; border-bottom: 1px solid var(--line); }
+.frame-actions { min-height: 48px; gap: 4px; }
+.frame-actions svg { vertical-align:middle; }
 .frame-actions button { min-width: 34px; min-height: 44px; }
 .frame-actions button:disabled { opacity: .3; cursor: default; }
 .frame-actions .peek {
@@ -110,17 +110,20 @@
   background:linear-gradient(transparent,color-mix(in srgb,var(--shelf-bg) 90%,transparent) 13svh,var(--shelf-bg) 100%);
 }
 @keyframes shelf-open { from {opacity:0;transform:translateY(24px)} }
-.shelf-heading { display:flex; align-items:center; gap:24px; min-height:52px; border-bottom:1px solid var(--hair); }
-.shelf-heading h2 { font-size:25px; letter-spacing:.08em; }
+.shelf-heading { display:flex; align-items:center; gap:24px; min-height:58px; }
+.shelf-heading h2 { font:520 clamp(25px,2.4vw,52px) var(--serif); letter-spacing:.09em; }
 .shelf-heading .progress-select { margin-right:auto; }
 .shelf-heading select { font:13px var(--ui); border:0; background:var(--shelf-bg); padding:7px; }
 .grid-switch { font:14px var(--ui); min-height:42px; }
 .shelf-close { font:28px/1 var(--ui); width:38px; height:38px; }
-.collection-toolbar { gap:22px; justify-content:space-between; border-bottom:1px solid var(--hair); }
+.collection-toolbar { gap:22px; justify-content:space-between; margin:10px 0 18px; border-bottom:1px solid var(--hair); }
+.collection-toolbar + .curator { margin-top:-5px; }
+.collection .curator:has(+ .contact-sheet:empty) { min-height:14svh; justify-content:center; font:500 16px/1.75 var(--serif); }
 .strip-steps { display:flex; gap:8px; }
 .strip-steps button { width:44px; height:40px; font:22px Georgia,serif; }
 .collection .groups { scrollbar-width:none; }
-.collection .groups button { flex:none; font-family:var(--ui); }
+.collection .groups button { flex:none; font-family:var(--serif); font-weight:500; }
+.collection .groups small { margin-left:3px; font-size:10px; }
 .contact-sheet {
   display:flex; position:relative; gap:clamp(10px,1.5vw,32px); padding:4px 2px;
   overflow:auto; scrollbar-width:thin; scrollbar-color:var(--hair) transparent; overscroll-behavior:contain;
@@ -131,7 +134,7 @@
   display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,222px),1fr));
   max-height:56svh;
 }
-.collection .frame { border:1px solid var(--hair); }
+.collection .frame { aspect-ratio:1.8; }
 .contact-sheet [data-active=true] .frame { outline-offset:2px; }
 .contact-sheet article:nth-child(-n+10) { animation:print-rise .45s var(--curve) backwards; }
 .contact-sheet article:nth-child(2) { animation-delay:.045s; }
@@ -140,7 +143,7 @@
 .contact-sheet article:nth-child(n+5) { animation-delay:.16s; }
 @keyframes print-rise { from { opacity:0; transform:translateY(14px); } }
 .collection .frame-actions { flex-wrap:wrap; gap:0; }
-.collection .peek { font-family:var(--ui); }
+.collection .peek { font-family:var(--serif); font-weight:500; }
 .collection .frame-actions button:hover { color:var(--accent); }
 .collection .frame-actions button:not(.pin,.peek) { opacity:.75; }
 .frame-actions .peek:nth-last-child(5) { flex-basis:100%; min-height:30px; }
@@ -159,11 +162,14 @@
   .frame-actions .peek { font-size:13px; }
   .grid-switch { font-size:12px; }
   .collection .curator { font-size:11px; gap:10px; }
-  .collection .curator span:last-child { white-space:nowrap; }
+  .collection-toolbar { margin:0 0 12px; }
+  .collection .groups small { margin-left:1px; }
   .collection .contact-sheet article { contain-intrinsic-size:auto 145px; }
 }
 @media(max-height:560px) {
   .shelf-heading { min-height:37px; }
+  .collection-toolbar { margin:0 0 5px; }
+  .collection-toolbar + .curator { margin-top:0; }
   .shelf-heading h2 { font-size:16px; }
   .collection .groups button { padding-block:8px; }
   .strip-steps button { height:32px; }

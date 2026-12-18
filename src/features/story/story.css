@@ -38,7 +38,7 @@ main[data-page=story] header {
   font:500 11px/1.35 var(--ui); letter-spacing:.16em; font-variant-numeric:lining-nums tabular-nums;
 }
 .atlas img { display:block; pointer-events:none; user-select:none; }
-.atlas h1 { font:500 min(9.9vw,17svh)/1 Cormorant,Georgia,serif; letter-spacing:-.064em; }
+.atlas h1 { font:400 min(8.45vw,15svh)/1 var(--display); letter-spacing:-.056em; }
 .volumes {
   position:absolute; top:0; left:50%; transform:translateX(-50%); height:var(--head);
   display:grid; place-items:center; white-space:nowrap; z-index:3; font-size:13px;
@@ -59,10 +59,10 @@ main[data-page=story] header {
   background:linear-gradient(90deg,var(--paper),transparent 66%),linear-gradient(var(--paper),transparent 25%,transparent 65%,var(--paper));
 }
 .lock-copy { position:absolute; left:8%; top:50%; transform:translateY(-46%); }
-.lock-copy h1 { line-height:.84; margin:.26em 0 .35em -.04em; }
+.lock-copy h1 { line-height:1; margin:.26em 0 .35em -.04em; }
 .lock-copy small,.folio small { color:var(--accent); }
 .lock-copy p { font-size:16px; letter-spacing:.07em; }
-.lock-copy select { padding:12px; font:14px var(--ui); background:var(--paper); border:1px solid var(--line); }
+.lock-copy .progress-select { margin-top:3svh; gap:24px; font:500 15px var(--serif); }
 .sheets { position:absolute; inset:0 0 var(--foot); touch-action:pan-y pinch-zoom; user-select:none; }
 .binding {
   position:absolute; inset:auto var(--edge) 0; height:var(--foot); border-top:1px solid var(--line);
@@ -229,7 +229,7 @@ main[data-page=story] header {
 }
 @media(max-width:700px) {
   main[data-page=story] { --head:68px; --foot:76px; --edge:5vw; }
-  [data-page=story] .brand span { display:none; }
+  [data-page=story] .brand-name { display:none; }
   [data-page=story] .volumes { left:21%; transform:none; font-size:12px; letter-spacing:.05em; }
   [data-page=story] .tools button { width:36px; }
   [data-page=story] .moth.first { width:30px; right:3%; bottom:calc(var(--foot) + 1svh); }

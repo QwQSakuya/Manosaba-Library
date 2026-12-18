@@ -8,6 +8,7 @@ export type Locale = keyof typeof languages;
 
 const labels = {
   brand: ['大魔女图书馆','大魔女圖書館','大魔女図書館','Manosaba Library'],
+  emblem: ['奈叶香头像','奈葉香頭像','ナノカのアイコン','Nanoka icon'],
   home: ['记忆剧场','記憶劇場','記憶の劇場','Memory Theatre'],
   butterfly: ['蝴蝶','蝴蝶','蝶','Butterfly'],
   replay: ['重播语音','重播語音','ボイス再生','Replay voice'],
@@ -104,7 +105,7 @@ const labels = {
   removeScene: ['移出片单','移出片單','リストから削除','Remove from list'],
   once: ['单张预览','單張預覽','一枚だけ表示','Show once'],
   resume: ['返回片单','返回片單','リストに戻る','Resume list'],
-  emptyList: ['点击图片下方的 ◇ 添加到片单。','點擊圖片下方的 ◇ 加入片單。','画像の下の ◇ でリストに追加できます。','Use ◇ under a picture to add it to your list.'],
+  emptyList: ['点击图片下方的书签，加入我的片单。','點擊圖片下方的書籤，加入我的片單。','画像の下のしおりでリストに追加できます。','Use the bookmark below an image to save it here.'],
   locked: ['当前进度尚无可显示的图片。','目前進度尚無可顯示的圖片。','この進行度で表示できる画像はありません。','No images are available at this progress.'],
   selectHint: ['点击画面切换到该片单','點擊畫面切換到該片單','画像を選ぶとリストが切り替わります','Choose a frame to switch lists'],
   retry: ['重新加载','重新載入','再読み込み','Retry'],

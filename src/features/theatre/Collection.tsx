@@ -97,13 +97,12 @@ export function Collection({ state, finish, grid, toggle, ...props }: Props) {
         <button aria-label={t('next')} onClick={()=>slide(1)}>⟶</button>
       </div>}
     </div>
-    <div className="curator">
-      {state.failed ? <button onClick={state.retry}>{t('retry')} ↻</button> :
-        <span>{state.loading ? '…' : scenes.length ? t(group === 'featured' && prefs.protect && !prefs.progress
-          ? 'progressHint' : 'selectHint') :
-          t(group === 'saved' ? 'emptyList' : 'locked')}</span>}
-      <span>{scenes.length} / {state.library.all.length}</span>
-    </div>
+    {(state.failed || state.loading || !scenes.length || (group==='featured' && prefs.protect && !prefs.progress)) &&
+      <div className="curator" role="status">
+        {state.failed ? <button onClick={state.retry}>{t('retry')} ↻</button> :
+          <span>{state.loading ? '…' : scenes.length ? t('progressHint') :
+            t(group === 'saved' ? 'emptyList' : 'locked')}</span>}
+      </div>}
     <div className="contact-sheet" ref={sheet}
       onWheel={e=>{
         if (!grid && !e.ctrlKey && Math.abs(e.deltaY)>Math.abs(e.deltaX)) {
@@ -125,14 +124,22 @@ export function Collection({ state, finish, grid, toggle, ...props }: Props) {
           <div className="frame-actions">
             <button className="peek" onClick={() => { state.choose(group, scene.id); finish(); }}>{name}</button>
             <button title={t('once')} aria-label={t('once') + ' · ' + name}
-              onClick={() => { state.preview(scene.id); finish(); }}>↗</button>
+              onClick={() => { state.preview(scene.id); finish(); }}>
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
+                <path d="M2 12Q12-2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3.5"/>
+              </svg>
+            </button>
             {group === 'saved' && <>
               <button disabled={!i} aria-label={t('prev')} onClick={() => state.shift(scene.id, -1)}>←</button>
               <button disabled={i === scenes.length - 1} aria-label={t('next')} onClick={() => state.shift(scene.id, 1)}>→</button>
             </>}
             <button className="pin" aria-pressed={saved} title={t(saved ? 'removeScene' : 'saveScene')}
               aria-label={t(saved ? 'removeScene' : 'saveScene') + ' · ' + name}
-              onClick={() => state.toggle(scene.id)}>{saved ? '◆' : '◇'}</button>
+              onClick={() => state.toggle(scene.id)}>
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill={saved?'currentColor':'none'} stroke="currentColor" strokeWidth="1.4">
+                <path d="M6 3h12v18l-6-5-6 5Z"/>
+              </svg>
+            </button>
           </div>
         </article>;
       })}

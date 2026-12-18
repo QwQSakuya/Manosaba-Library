@@ -153,9 +153,9 @@ function Pages({ book,frame,chapter,media,ja,t,lang,line,locate,goto,animate,fol
           const targets = chapter.objections[node.id]?.filter(o=>o.label===l.label).flatMap(o => o.targets) ?? [];
           const objections = targets.flatMap(id => answers.find(a=>a.id===id && a.start>=0) ?? []);
           return <Fragment key={l.label}>
-            <div className="utterance" data-row={i} data-other={hide.has(i)} aria-current={i===active}>
+            <div className="utterance" data-row={i} data-other={hide.has(i)} data-narration={l.speaker==='Narrative'} aria-current={i===active}>
               <button className="quotation" onClick={() => jump(i)}>
-                <small>{pad(i+1)}　 {speaker(l.speaker)}</small>
+                <small><b>{pad(i+1)}</b><em>{speaker(l.speaker)}</em></small>
                 <span>{text((jp ? ja[l.label] : l.text) || l.text || ja[l.label] || '—')}</span>
               </button>
               {media.voices[l.label] && <button className="voice" aria-label={t('replay')}

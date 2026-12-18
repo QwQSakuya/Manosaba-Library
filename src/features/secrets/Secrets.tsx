@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { Translate } from '../../i18n/interface';
 import notice from '../../../assets/audio/sfx/Common/Sfx_Common_001 Notice1.ogg?url';
 import gun from '../../../assets/audio/sfx/Scenario/Sfx_Scenario_038 Gun fire.ogg?url';
-import picture from '../../../assets/egg-fubuki.jpg?url';
 
 // Keep the original destinations until the new gallery has its own wake-up view.
 const wakeUp = 'https://manosaba-library.com/gallery.html?open=Still_330_001&wakeup=1';
@@ -77,40 +76,12 @@ export function useSecrets(animate: boolean) {
   return { knock, shot };
 }
 
-export function Butterflies({ animate, t }: { animate: boolean; t: Translate }) {
-  const [lit, setLit] = useState(false);
-  const [toast, setToast] = useState(false);
-  const timer = useRef<number>(0);
+export function Butterflies({ t }: { t: Translate }) {
   const play = useSound();
-  useEffect(() => {
-    function dismiss(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
-        setLit(false);
-        setToast(false);
-      }
-    }
-    window.addEventListener('keydown', dismiss);
-    return () => {
-      clearTimeout(timer.current);
-      window.removeEventListener('keydown', dismiss);
-    };
-  }, []);
-  function reveal() {
-    play(voice);
-    setLit(true);
-    setToast(true);
-    clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setToast(false), 2400);
-  }
   return <>
-    <button className="moth first" aria-label={t('butterfly')} data-lit={lit} onClick={reveal}>
+    <button className="moth first" aria-label={t('butterfly')} onClick={()=>play(voice)}>
       <svg viewBox="0 0 120 90" aria-hidden="true"><use href="#butterfly" /></svg>
     </button>
     <svg className="moth second" viewBox="0 0 120 90" aria-hidden="true"><use href="#butterfly" /></svg>
-    {toast && <span role="status" className="kiang">kiang</span>}
-    {lit && <div className={animate ? 'souvenir bounce' : 'souvenir'}>
-      <button onClick={() => play(voice)} aria-label={t('replay')}><img src={picture} alt="" /></button>
-      <button className="dismiss" aria-label={t('close')} onClick={() => { setLit(false); setToast(false); }}>×</button>
-    </div>}
   </>;
 }

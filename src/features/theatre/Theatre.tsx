@@ -98,7 +98,10 @@ export default function Theatre({state,prefs,update,shelf,setShelf,t,animate}:Pr
     <div className="playbill" inert={open}>
       <div className="scene-credit" aria-live="polite" aria-atomic="true">
         <div className="credit-copy" key={current.id}>
-          <h1 lang="en" data-long={current.title.length>8}>{current.title}</h1>
+          <h1 lang="en" data-long={current.title.length>8} aria-label={current.title}>
+            {Array.from(current.title,(letter,i)=><span aria-hidden="true" key={i}
+              style={{animationDelay:(Math.min(i,9)*18)+'ms'}}>{letter===' '?'\u00a0':letter}</span>)}
+          </h1>
           <div className="scene-kicker">
             {temporary ? t('once') : <span className="position">{number(index+1)}<i/>{number(count)}</span>}
             {failed === current.id ? <button onClick={()=>retry(n=>n+1)}>{t('retry')} ↻</button> :
