@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Scene } from './scenes';
+import type { Locale, Translate } from '../../i18n/interface';
 
 const number = (value: number) => String(value).padStart(2, '0');
 
-export default function Theatre({ scenes }: { scenes: Scene[] }) {
-  const [index, setIndex] = useState(0);
+interface Props {
+  scenes: Scene[];
+  index: number;
+  setIndex: React.Dispatch<React.SetStateAction<number>>;
+  locale: Locale;
+  t: Translate;
+}
+
+export default function Theatre({ scenes, index, setIndex, locale, t }: Props) {
+  const [failed, setFailed] = useState('');
   const touchStart = useRef<number | null>(null);
   const lastWheel = useRef(-Infinity);
   const count = scenes.length;
@@ -16,7 +25,7 @@ export default function Theatre({ scenes }: { scenes: Scene[] }) {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || document.querySelector('dialog[open]')) return;
       if (event.key === 'ArrowLeft') move(-1);
       if (event.key === 'ArrowRight') move(1);
     }
@@ -25,7 +34,7 @@ export default function Theatre({ scenes }: { scenes: Scene[] }) {
   }, [count]);
 
   return (
-    <section aria-label="记忆剧场"
+    <section className="theatre" aria-label={t('home')}
       onWheel={event => {
         if (event.ctrlKey || event.timeStamp - lastWheel.current < 340) return;
         const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
@@ -43,26 +52,30 @@ export default function Theatre({ scenes }: { scenes: Scene[] }) {
         touchStart.current = null;
         if (Math.abs(delta) > 42) move(Math.sign(delta));
       }}>
-      <img className="scene" key={current.id} src={current.image} alt="" fetchPriority="high" />
+      <img className="scene" key={current.id} src={failed === current.id ? current.thumb : current.image}
+        onError={() => setFailed(current.id)} alt="" fetchPriority="high" />
       <div className="shade" />
       <div className="pager">
-        <button aria-label="上一幕" onClick={() => move(-1)}>⟵</button>
-        <i>{number(index + 1)} / {count}</i>
-        <button aria-label="下一幕" onClick={() => move(1)}>⟶</button>
+        <button aria-label={t('prev')} onClick={() => move(-1)}>⟵</button>
+        <span className="counter">
+          {number(index + 1)} <span>/ {count}</span>
+        </span>
+        <button aria-label={t('next')} onClick={() => move(1)}>⟶</button>
       </div>
       <div className="caption" aria-live="polite" aria-atomic="true">
         <h1 key={current.id} lang="en">{current.title}</h1>
-        <h2>{current.name}</h2>
-        <a href={current.image} target="_blank" rel="noreferrer">查看场景原图　↗</a>
+        {locale !== 'en' && <h2>{current.names[locale]}</h2>}
+        {failed === current.id ? <button onClick={() => setFailed('')}>{t('retry')}</button> :
+          <a href={current.image} target="_blank" rel="noreferrer">{t('view')}　↗</a>}
       </div>
-      <nav aria-label="接下来的场景">
-        <small>接下来　/　UP NEXT</small>
+      <nav aria-label={t('upcoming')}>
+        <small>{t('upcoming')}</small>
         <div className="strip">
           {[1, 2, 3].map(offset => {
             const next = (index + offset) % count;
             const scene = scenes[next];
             return (
-              <button key={scene.id} onClick={() => setIndex(next)} aria-label={scene.name}>
+              <button key={scene.id} onClick={() => setIndex(next)} aria-label={scene.names[locale]}>
                 <img src={scene.thumb} alt="" />
                 <span>{number(next + 1)}</span>
               </button>

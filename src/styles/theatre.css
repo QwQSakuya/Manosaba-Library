@@ -44,7 +44,15 @@ header {
 }
 small { font: 11px monospace; letter-spacing: .13em; }
 header small { display: block; margin-top: 4px; font-size: 10px; }
-.pager { right: 5%; font: 23px Cormorant, Georgia, serif; }
+.pager { right: 5%; font-size: 23px; }
+.counter, .strip span {
+  font: 500 12px/1.3 system-ui, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: .075em;
+  white-space: nowrap;
+}
+.counter { font-size: clamp(14px, 1.12vw, 18px); }
+.counter span { color: #e2d5c4; font-weight: 400; }
 .pager button { width: 48px; height: 48px; font-family: Georgia, serif; }
 .scene, .shade {
   position: absolute;
@@ -75,7 +83,7 @@ nav small::after { content: ''; height: 1px; flex: 1; background: #fff6; }
 .strip { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
 .strip button { position: relative; aspect-ratio: 1.5; overflow: hidden; }
 .strip img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: .83; }
-.strip span { position: absolute; bottom: 6px; right: 8px; font: 12px monospace; text-shadow: 0 1px 4px black; }
+.strip span { position: absolute; bottom: 6px; right: 8px; text-shadow: 0 1px 4px black; }
 @media (prefers-reduced-motion: no-preference) {
   .scene { animation: settle .75s ease-out; }
   h1 { animation: enter .42s ease-out; }

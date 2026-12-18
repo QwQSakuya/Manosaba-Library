@@ -1,8 +1,12 @@
 ---
-import Theatre from '../features/theatre/Theatre';
+import Library from '../components/Library';
+import Symbols from '../components/Symbols.astro';
 import { scenes } from '../features/theatre/scenes';
 import logo from '../../nnk_box.webp?url';
 import '../styles/theatre.css';
+import '../styles/library.css';
+import '../styles/cast.css';
+import '../styles/secrets.css';
 ---
 <!doctype html>
 <html lang="zh-Hans">
@@ -12,15 +16,11 @@ import '../styles/theatre.css';
     <meta name="theme-color" content="#110e13" />
     <meta name="robots" content="noindex" />
     <link rel="preload" as="image" href={scenes[0].image} />
+    <link rel="icon" href={logo} />
     <title>记忆剧场 · 大魔女图书馆</title>
   </head>
   <body>
-    <main>
-      <header>
-        <img alt="" src={logo} width="48" height="48" />
-        <div>大魔女图书馆<small>MANOSABA LIBRARY</small></div>
-      </header>
-      <Theatre client:load scenes={scenes} />
-    </main>
+    <Symbols />
+    <Library client:load scenes={scenes} logo={logo} />
   </body>
 </html>

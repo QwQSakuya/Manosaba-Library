@@ -1,0 +1,71 @@
+export const languages = {
+  'zh-Hans': '简体中文',
+  'zh-Hant': '繁體中文',
+  ja: '日本語',
+  en: 'English',
+};
+export type Locale = keyof typeof languages;
+
+const labels = {
+  brand: ['大魔女图书馆','大魔女圖書館','大魔女図書館','Manosaba Library'],
+  home: ['记忆剧场','記憶劇場','記憶の劇場','Memory Theatre'],
+  butterfly: ['蝴蝶','蝴蝶','蝶','Butterfly'],
+  replay: ['重播语音','重播語音','ボイス再生','Replay voice'],
+  cast: ['角色设定','角色設定','キャラクター','Characters'],
+  book: ['十三人之书','十三人之書','十三人の書','The Thirteen'],
+  menu: ['目录','目錄','目次','Index'],
+  search: ['检索','搜尋','検索','Search'],
+  query: ['搜索场景、角色或编号','搜尋場景、角色或編號','背景・キャラクター・番号を検索','Find a scene, character or prisoner number'],
+  none: ['没有匹配的结果','沒有符合的結果','該当なし','No matches'],
+  settings: ['设置','設定','設定','Settings'],
+  language: ['界面语言','介面語言','表示言語','Language'],
+  dark: ['深色','深色','ダーク','Dark'],
+  light: ['浅色','淺色','ライト','Light'],
+  theme: ['主题','主題','テーマ','Theme'],
+  motion: ['动态效果','動態效果','アニメーション','Motion'],
+  mode: ['浏览模式','瀏覽模式','表示モード','View'],
+  full: ['沉浸','沉浸','没入','Immersive'],
+  fast: ['效率','效率','コンパクト','Compact'],
+  on: ['开启','開啟','オン','On'],
+  off: ['关闭','關閉','オフ','Off'],
+  systemMotion: ['已遵循系统减少动态效果设置','已遵循系統減少動態效果設定','端末の視差効果軽減を使用中','Reduced motion is enabled on this device'],
+  close: ['关闭','關閉','閉じる','Close'],
+  prev: ['上一个','上一個','前へ','Previous'],
+  next: ['下一个','下一個','次へ','Next'],
+  upcoming: ['接下来','接下來','次の場面','Up next'],
+  view: ['查看场景原图','查看場景原圖','背景を原寸で表示','View full image'],
+  open: ['展开人物档案','展開人物檔案','プロフィール','View profile'],
+  profile: ['人物档案','人物檔案','プロフィール','Profile'],
+  prisoner: ['囚犯编号','囚犯編號','囚人番号','Prisoner ID'],
+  birthday: ['生日','生日','誕生日','Birthday'],
+  age: ['年龄','年齡','年齢','Age'],
+  sources: ['资料出处','資料出處','出典','Sources'],
+  bookSource: ['设定集','設定集','設定資料集','Art book'],
+  meruruAge: [
+    '设定集第 19 页记为“不详”，BWIKI 记为 15 岁。此处采用设定集记载。',
+    '設定集第 19 頁記為「不詳」，BWIKI 記為 15 歲。此處採用設定集記載。',
+    '設定資料集の19ページでは年齢不詳、BWIKIでは15歳。ここでは設定資料集に従います。',
+    'Page 19 of the art book lists her age as unknown. BWIKI lists 15. This entry follows the art book.',
+  ],
+  sourceWarning: ['外部条目可能含剧透','外部條目可能含劇透','外部サイトにはネタバレがあります','External links may contain spoilers'],
+  wikipedia: ['维基百科','維基百科','ウィキペディア','Wikipedia'],
+  story: ['剧情图谱','劇情圖譜','物語の系譜','Story atlas'],
+  second: ['二周目','二周目','二周目','Second playthrough'],
+  records: ['世界观','世界觀','世界観','World'],
+  evidence: ['证物图鉴','證物圖鑑','証拠品','Evidence'],
+  gallery: ['素材库','素材庫','ギャラリー','Gallery'],
+  workshop: ['立绘工坊','立繪工坊','立ち絵工房','Portrait studio'],
+  credits: ['关于本站','關於本站','このサイトについて','About'],
+  audio: ['语音与音乐','語音與音樂','音声と音楽','Audio'],
+  archive: ['素材索引','素材索引','素材一覧','Asset archive'],
+  external: ['正式站','正式站','公開サイト','Live site'],
+  protect: ['防剧透','防劇透','ネタバレ防止','Spoiler protection'],
+  protectHint: ['隐藏角色页的剧情插画','隱藏角色頁的劇情插畫','人物ページのイベント画像を非表示','Hide story illustrations on the character page'],
+  retry: ['重新加载','重新載入','再読み込み','Retry'],
+} as const;
+
+export function translate(locale: Locale) {
+  const index = Object.keys(languages).indexOf(locale);
+  return (key: keyof typeof labels) => labels[key][index];
+}
+export type Translate = ReturnType<typeof translate>;

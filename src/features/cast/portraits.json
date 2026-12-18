@@ -1,0 +1,184 @@
+[
+  {
+    "id": "Ema",
+    "bookStart": 4,
+    "name": {
+      "zh-Hans": "樱羽艾玛",
+      "zh-Hant": "櫻羽艾瑪",
+      "ja": "桜羽エマ",
+      "en": "Sakuraba Ema"
+    },
+    "no": "658",
+    "age": "15",
+    "birthday": "3/5",
+    "color": "#b72138"
+  },
+  {
+    "id": "Hiro",
+    "bookStart": 10,
+    "name": {
+      "zh-Hans": "二阶堂希罗",
+      "zh-Hant": "二階堂希羅",
+      "ja": "二階堂ヒロ",
+      "en": "Nikaido Hiro"
+    },
+    "no": "659",
+    "age": "15",
+    "birthday": "1/10",
+    "color": "#801122"
+  },
+  {
+    "id": "Meruru",
+    "bookStart": 18,
+    "name": {
+      "zh-Hans": "冰上梅露露",
+      "zh-Hant": "冰上梅露露",
+      "ja": "氷上メルル",
+      "en": "Hikami Meruru"
+    },
+    "no": "670",
+    "age": "不详",
+    "birthday": "12/25",
+    "color": "#5c6779"
+  },
+  {
+    "id": "Hanna",
+    "bookStart": 26,
+    "name": {
+      "zh-Hans": "远野汉娜",
+      "zh-Hant": "遠野漢娜",
+      "ja": "遠野ハンナ",
+      "en": "Tono Hanna"
+    },
+    "no": "668",
+    "age": "15",
+    "birthday": "5/15",
+    "color": "#566333"
+  },
+  {
+    "id": "Leia",
+    "bookStart": 44,
+    "name": {
+      "zh-Hans": "莲见蕾雅",
+      "zh-Hant": "蓮見蕾雅",
+      "ja": "蓮見レイア",
+      "en": "Hasumi Leia"
+    },
+    "no": "662",
+    "age": "16",
+    "birthday": "4/2",
+    "color": "#9e6830"
+  },
+  {
+    "id": "Margo",
+    "bookStart": 66,
+    "name": {
+      "zh-Hans": "宝生玛格",
+      "zh-Hant": "寶生瑪格",
+      "ja": "宝生マーゴ",
+      "en": "Hosho Margo"
+    },
+    "no": "664",
+    "age": "15",
+    "birthday": "10/15",
+    "color": "#584475"
+  },
+  {
+    "id": "Coco",
+    "bookStart": 52,
+    "name": {
+      "zh-Hans": "泽渡可可",
+      "zh-Hant": "澤渡可可",
+      "ja": "沢渡ココ",
+      "en": "Sawatari Coco"
+    },
+    "no": "669",
+    "age": "15",
+    "birthday": "8/8",
+    "color": "#a34116"
+  },
+  {
+    "id": "Miria",
+    "bookStart": 60,
+    "name": {
+      "zh-Hans": "佐伯米莉亚",
+      "zh-Hant": "佐伯米莉亞",
+      "ja": "佐伯ミリア",
+      "en": "Saeki Miria"
+    },
+    "no": "663",
+    "age": "15",
+    "birthday": "9/15",
+    "color": "#94784d"
+  },
+  {
+    "id": "Noah",
+    "bookStart": 74,
+    "name": {
+      "zh-Hans": "城崎诺亚",
+      "zh-Hant": "城崎諾亞",
+      "ja": "城ケ崎ノア",
+      "en": "Jogasaki Noah"
+    },
+    "no": "661",
+    "age": "15",
+    "birthday": "2/20",
+    "color": "#295a73"
+  },
+  {
+    "id": "Nanoka",
+    "bookStart": 80,
+    "name": {
+      "zh-Hans": "黑部奈叶香",
+      "zh-Hant": "黑部奈葉香",
+      "ja": "黒部ナノカ",
+      "en": "Kurobe Nanoka"
+    },
+    "no": "665",
+    "age": "17",
+    "birthday": "6/6",
+    "color": "#403e55"
+  },
+  {
+    "id": "Sherry",
+    "bookStart": 32,
+    "name": {
+      "zh-Hans": "橘雪莉",
+      "zh-Hant": "橘雪莉",
+      "ja": "橘シェリー",
+      "en": "Tachibana Sherry"
+    },
+    "no": "667",
+    "age": "15",
+    "birthday": "7/29",
+    "color": "#2c5195"
+  },
+  {
+    "id": "Alisa",
+    "bookStart": 86,
+    "name": {
+      "zh-Hans": "紫藤亚里沙",
+      "zh-Hant": "紫藤亞里沙",
+      "ja": "紫藤アリサ",
+      "en": "Shito Alisa"
+    },
+    "no": "666",
+    "age": "15",
+    "birthday": "11/25",
+    "color": "#761d2b"
+  },
+  {
+    "id": "AnAn",
+    "bookStart": 38,
+    "name": {
+      "zh-Hans": "夏目安安",
+      "zh-Hant": "夏目安安",
+      "ja": "夏目アンアン",
+      "en": "Natsume AnAn"
+    },
+    "no": "660",
+    "age": "15",
+    "birthday": "3/28",
+    "color": "#475b84"
+  }
+]

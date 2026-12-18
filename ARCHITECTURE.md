@@ -6,6 +6,12 @@ Astro 產出靜態 HTML，React 只在需要互動的區域啟用，TypeScript �
 
 目前由 Vite 打包這組本機素材，以驗證離線建置和子路徑。正式版以 R2 為大檔來源，來源參照 data/r2-config.json。靜態 HTML 與資源 URL 需要分別處理站台 base 及素材根目錄。
 
+## Phase 1 導航與偏好
+
+首頁在同一個靜態入口下使用 #theatre 和 #cast。src/components/Library.tsx 保存當次瀏覽的場景、角色及對話框狀態，原生 dialog 管理焦點。正式站的舊模組透過另開連結過渡。偏好存入 manosaba.ui.v2，無法使用 localStorage 時保留本次工作階段的操作。src/i18n/interface.ts 只處理介面文案。
+
+src/features/cast/fan.ts 管理拖牌、滾輪、鍵盤及動畫，靜止時停止請求動畫幀。搜尋選角透過 choose 設定目標，經過的角色只更新 React 顯示。基本欄位沿用本機角色原型與出處索引，原圖不打包。src/features/secrets 沿用舊站彩蛋音效與跳轉，蝴蝶語音由 R2 提供。
+
 ## 目標架構
 
 1. 作品設定檔指定作品 ID、品牌、語言、素材根目錄與周目。首個作品為 manosaba。每個作者可用自有資料建置獨立網站。

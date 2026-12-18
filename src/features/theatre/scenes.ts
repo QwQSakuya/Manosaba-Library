@@ -26,9 +26,13 @@ function asset(name: string) {
   return url;
 }
 
-export const scenes = locations.map(([id, title, name]) => {
+const traditional = ['紅毯長廊','圖書室','審判庭','地下牢房','玄關大廳','會客廳','食堂','月夜森林','石砌門廊','窗前日光','地下走廊','花原','木屋'];
+const japanese = ['赤絨毯の廊下','図書室','裁判所','地下牢','玄関ホール','応接室','食堂','月夜の森','石造りの門','窓辺の光','地下通路','花畑','山小屋'];
+
+export const scenes = locations.map(([id, title, name], index) => {
   const file = 'Background_' + id + '.webp';
-  return { id, title, name, image: asset(file), thumb: asset('thumbs/' + file) };
+  const names = { 'zh-Hans': name, 'zh-Hant': traditional[index], ja: japanese[index], en: title };
+  return { id, title, names, image: asset(file), thumb: asset('thumbs/' + file) };
 });
 
 export type Scene = (typeof scenes)[number];
