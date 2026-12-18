@@ -16,6 +16,12 @@ import '../styles/collection.css';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#110e13" />
     <meta name="robots" content="noindex" />
+    <script is:inline>
+      if (/^#story(?:\/|$)/.test(location.hash)) document.documentElement.dataset.atlasEntry = 'true';
+    </script>
+    <style is:global>
+      html[data-atlas-entry] astro-island[ssr] main[data-page="theatre"] { visibility:hidden; }
+    </style>
     <link rel="preload" as="image" href={scenes[0].image} />
     <link rel="icon" href={logo} />
     <title>记忆剧场 · 大魔女图书馆</title>

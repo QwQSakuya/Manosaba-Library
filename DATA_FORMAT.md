@@ -14,7 +14,7 @@
 
 src/features/theatre/references.json 是 node.id 到有序、不重複的圖庫 ID 陣列。可用 UnityPy 1.25.4 執行 `python scripts/theatre_index.py <StreamingAssets/aa/StandaloneWindows64>` 重建。建置網站不依賴 Steam 安裝。工具從 ModifyBackgroundExtended 指令找出重複記錄的數字常值，按 Stills 圖層區分背景與插圖，未解出的動態別名留待核對。此索引不含台詞、逐句位置或條件分支，不會覆蓋原始劇本及標註器資料。
 
-閱讀器可在觸發點向 window 發出 `manosaba:story-cg` 自訂事件，detail 例如 `{"node":"0101Adv04","id":"Still_010_001"}`。首頁只接受該節點引用過且在進度範圍內的劇情 CG。此介面目前以模擬事件驗收。
+閱讀器可在觸發點向 window 發出 `manosaba:story-cg` 自訂事件，detail 例如 `{"node":"0101Adv04","id":"Still_010_001"}`。首頁只接受該節點引用過且在進度範圍內的劇情 CG。Phase 4 已用第一章開頭的實際閱讀定位驗收。
 
 ## Phase 3 靜態資料契約
 
@@ -29,3 +29,9 @@ src/features/theatre/references.json 是 node.id 到有序、不重複的圖庫 
 待核實項目見 story/audit.json。Sfx_87 出現在兩周目的 CommonBad02，0205Adv08 有一條沒有音樂 ID 的 PlayBgm，0206Trial02 的 Bgm_47_1 只找到 Intro。0201Bad01 有未指名的圖層操作，0205Adv05 的 Toast_111 僅有日文，0103Trial07_Choice001 尚未判定正誤。系統保留這些項目，沒有補寫台詞、音訊或判決。
 
 Wiki 來源記錄條目、作者或社群、URL、引用位置、授權、查閱日期與劇透範圍。設定集照片檔名和印刷頁碼分開記錄。
+
+## Phase 4 導覽位置
+
+新版入口為 `#story/act01/0101Adv05/timeline` 或 `#story/act01/0101Adv05/scroll`，閱讀定位例如 `#story/act01/0101Adv05/read/0101Adv05_Narrative011/scroll`。末段記錄返回方式。日常壞結局返回時用 choice 定位到選項前一句。舊版 act01.html 和 act02.html 以 #node- 加上節點 ID 轉址，仍受已完成章節限制。
+
+導讀短標題、第一章選圖及審判首句發言者放在 src/features/story 的 atlas.ts 與 captions.ts。僅供 UI 導覽，不回寫舊劇本或標註器。含 Common_Return 的 trialChoices 長度不等於可查的異議總數。0103Trial07_Choice008、0202Trial04_Choice004 缺少 resultRange，顯示選項並停用跳轉。

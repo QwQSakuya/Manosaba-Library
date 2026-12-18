@@ -1,0 +1,62 @@
+.book-back, .book-message { position:absolute; top:calc(var(--head) + 2svh); left:var(--edge); font:14px var(--ui); height:44px; z-index:2; }
+.book-message { top:50%; left:50%; transform:translate(-50%,-50%); }
+.book-cover { position:absolute; inset:var(--head) 52% 0 0; }
+.book-cover img {
+  width:100%; height:82%; object-fit:cover;
+  mask-image:linear-gradient(180deg,transparent,#000 28% 50%,transparent),
+    linear-gradient(90deg,black 60%,transparent);
+  mask-composite:intersect;
+}
+.book-cover>div { position:absolute; bottom:14%; left:8%; max-width:90%; }
+.reading .book-cover h1 { font-size:min(6.25vw,10svh); font-style:italic; margin:.15em 0; }
+.book-cover .witness { position:absolute; inset:0 auto auto 0; object-fit:contain; mask-image:linear-gradient(transparent,black 22% 60%,transparent); }
+.book-cover h2 { font-size:clamp(20px,1.7vw,32px); }
+.book-body { position:absolute; inset:var(--head) 5% 0 49%; }
+.book-tools { position:relative; height:76px; display:flex; align-items:center; gap:1.2vw; font:14px var(--ui); white-space:nowrap; border-bottom:1px solid var(--line); }
+.book-tools button, .book-tools summary { cursor:pointer; padding-block:12px; list-style:none; }
+.book-tools button[aria-pressed=true],.book-tools details[open] { color:var(--accent); }
+.book-tools select { margin-left:auto; background:var(--paper); color:inherit; font:13px var(--ui); padding:8px 2px; border:0; cursor:pointer; }
+.book-tools details>div {
+  position:absolute; inset:100% 0 auto; z-index:2; max-height:55svh; overflow:auto; background:var(--paper);
+  border:1px solid var(--line); padding:14px; box-shadow:0 14px 50px #0003;
+}
+.book-tools details button { display:block; text-align:left; width:100%; white-space:normal; }
+.book-tools details small { float:right; }
+.book-error { position:absolute; right:0; top:80px; z-index:1; padding:12px; background:var(--paper); color:var(--red); }
+.transcript {
+  position:absolute; inset:76px 0 0; overflow:auto; overscroll-behavior:contain;
+  scrollbar-color:var(--line) transparent; scrollbar-width:thin; padding:2svh 3% 25svh 0;
+}
+.utterance { position:relative; padding:18px 0; border-bottom:1px solid color-mix(in srgb,var(--line),transparent 60%); }
+.utterance[data-other=true] { border-left:2px solid var(--red); }
+.utterance[aria-current=true] { background:linear-gradient(90deg,color-mix(in srgb,var(--accent),transparent 90%),transparent); }
+.quotation { text-align:left; width:100%; padding:0 44px 0 16px; }
+.quotation small { display:block; font-size:13px; letter-spacing:.08em; margin-bottom:6px; opacity:.8; }
+.utterance[aria-current=true] small { color:var(--accent); opacity:1; }
+.quotation span { font-size:clamp(17px,1.32vw,23px); letter-spacing:.045em; line-height:1.9; }
+.voice { position:absolute; top:15px; right:0; width:44px; height:44px; opacity:.76; }
+.voice[aria-pressed=true] { color:var(--red); animation:ink-spread .5s infinite alternate; }
+.object { font:14px var(--ui); color:var(--accent); padding:12px 18px 0; }
+.options button { display:block; width:100%; text-align:left; padding:18px; color:var(--accent); border-bottom:1px solid var(--line); }
+.transcript>.open-scene { margin:24px; }
+@media(max-width:900px) {
+  .book-cover { inset:var(--head) 0 auto; height:18svh; }
+  .book-cover img { position:absolute; inset:0 0 0 auto; width:65%; height:100%; mask-image:linear-gradient(90deg,transparent,black); }
+  .book-cover>div { bottom:10%; }
+  .book-cover h1 { display:none; }
+  .book-cover h2 { margin-top:6px; font-size:18px; max-width:74vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .book-body { inset:calc(var(--head) + 18svh) 3% 0; }
+  .book-tools { height:56px; font-size:12px; gap:2vw; }
+  .book-tools select { font-size:12px; }
+  .transcript { top:56px; padding-right:0; }
+  .book-back { top:var(--head); left:8%; }
+  main[data-page=story]:has(.reading) .moth.first { left:42%; bottom:auto; top:calc(var(--head) + 1svh); }
+  .book-cover .witness { width:48%; inset:0 0 0 auto; height:100%; mask-image:linear-gradient(black 64%,transparent); }
+}
+@media(max-height:540px) {
+  .book-cover { display:none; }
+  .book-body { inset:var(--head) 3% 0 23%; }
+  .book-tools { height:48px; }
+  .transcript { top:48px; }
+  main[data-page=story]:has(.reading) .moth.first { left:5%; top:auto; bottom:8%; }
+}

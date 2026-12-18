@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import Theatre from '../features/theatre/Theatre';
 import type { Scene } from '../features/theatre/scenes';
@@ -10,8 +10,9 @@ import { translate, languages, type Locale, type Translate } from '../i18n/inter
 import { usePreferences } from './preferences';
 import { Butterflies, useSecrets } from '../features/secrets/Secrets';
 
+const Story = lazy(() => import('../features/story/Story'));
 const external = {
-  story: 'act01.html', second: 'act02.html', records: 'records.html',
+  records: 'records.html',
   evidence: 'evidence.html', gallery: 'gallery.html', audio: 'audio.html',
   archive: 'archive.html', workshop: 'gallery.html#workshop', credits: 'credits.html',
 };
@@ -29,6 +30,7 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
   const { locale, theme, mode, protect } = prefs;
   const t = translate(locale);
   const [cast, setCast] = useState(false);
+  const [story, setStory] = useState(false);
   const theatre = useTheatre(scenes, protect ? prefs.progress : 12, ready);
   const [actor, setActor] = useState(0);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -53,9 +55,11 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
   useEffect(() => {
     function readRoute() {
       const route = location.hash === '#cast';
-      if (route !== cast) {
+      const atlas = /^#story(?:\/|$)/.test(location.hash);
+      if (route !== cast || atlas !== story) {
         setPanel(null);
         setCast(route);
+        setStory(atlas);
       }
     }
     function shortcuts(event: KeyboardEvent) {
@@ -74,13 +78,13 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
       window.removeEventListener('hashchange', readRoute);
       window.removeEventListener('keydown', shortcuts);
     };
-  }, [cast]);
+  }, [cast, story]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
     const label = translate(locale);
-    document.title = label(cast ? 'book' : 'home') + ' · ' + label('brand');
-  }, [locale, cast]);
+    document.title = label(story ? 'story' : cast ? 'book' : 'home') + ' · ' + label('brand');
+  }, [locale, cast, story]);
 
   useLayoutEffect(() => {
     const box = dialog.current!;
@@ -98,6 +102,7 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
   function go(toCast: boolean) {
     setPanel(null);
     location.hash = toCast ? 'cast' : 'theatre';
+    setStory(false);
     setCast(toCast);
   }
 
@@ -126,11 +131,11 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
 
   return (<>
     <main inert={shot} data-theme={theme} data-mode={mode} data-motion={animate ? 'on' : 'off'}
-      data-page={cast ? 'cast' : 'theatre'} data-profile={panel === 'profile'}>
+      data-page={story ? 'story' : cast ? 'cast' : 'theatre'} data-profile={panel === 'profile'}>
       <header>
         <button className="brand" onClick={event => {
           knock(event.currentTarget);
-          if (cast) go(false);
+          if (cast || story) go(false);
         }} aria-label={t('home')}>
           <img alt="" src={logo} width="48" height="48" />
           <span>{t('brand')}{locale !== 'en' && <small>MANOSABA LIBRARY</small>}</span>
@@ -148,7 +153,9 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
         </div>
       </header>
 
-      {compact && cast ? (
+      {story ? <Suspense fallback={<div style={{height:'100svh'}} />}>
+        <Story prefs={prefs} update={update} t={t} library={theatre.library} animate={animate && !compact} />
+      </Suspense> : compact && cast ? (
         <div className="portrait-index">
           <h1>{t('cast')}</h1>
           <div>
@@ -166,16 +173,16 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
         allowWings={theatre.library.stills.some(s => s.id === 'Still_020_001')}
         animate={animate} open={() => changePanel('profile')} /> :
         <Theatre state={theatre} open={() => setPanel('collection')} locale={locale} t={t} />}
-      {compact && !cast && <button className="quick-search" onClick={() => setPanel('search')}>
+      {compact && !cast && !story && <button className="quick-search" onClick={() => setPanel('search')}>
         <i className="lens" aria-hidden="true" />{t('query')}
       </button>}
       {ready && <Butterflies animate={animate} t={t} />}
-      <footer>
+      {!story && <footer>
         <button onClick={() => go(!cast)}>{t(cast ? 'home' : 'cast')}　→</button>
-        <LiveLink id="story" t={t} />
+        <a href="#story">{t('story')}</a>
         <LiveLink id="gallery" t={t} />
         <LiveLink id="workshop" t={t} />
-      </footer>
+      </footer>}
 
       <dialog ref={dialog} aria-labelledby="panel-title" className={panel ?? ''}
         onCancel={event => { event.preventDefault(); changePanel(null); }}
@@ -193,6 +200,7 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
           <button onClick={() => go(false)}>{t('home')} <span>→</span></button>
           <button onClick={() => setPanel('collection')}>{t('collection')} <span>→</span></button>
           <button onClick={() => go(true)}>{t('cast')} <span>→</span></button>
+          <a href="#story" onClick={() => setPanel(null)}>{t('story')} <span>→</span></a>
           <button onClick={() => setPanel('search')}>{t('search')} <span>/</span></button>
           <button onClick={() => setPanel('settings')}>{t('settings')} <span>→</span></button>
           <h3>{t('external')}</h3>
