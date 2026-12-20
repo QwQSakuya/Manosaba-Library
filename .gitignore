@@ -1,15 +1,15 @@
 # 原始剧本数据 (体积大, 非查询器运行所需)
-Act01_Chapter01/
-Act01_Chapter02/
-Act01_Chapter03/
-Act01_Chapter04/
-Act01_Chapter05/
-Act02_Chapter01/
-Act02_Chapter02/
-Act02_Chapter03/
-Act02_Chapter04/
-Act02_Chapter05/
-Act02_Chapter06/
+/Act01_Chapter01/
+/Act01_Chapter02/
+/Act01_Chapter03/
+/Act01_Chapter04/
+/Act01_Chapter05/
+/Act02_Chapter01/
+/Act02_Chapter02/
+/Act02_Chapter03/
+/Act02_Chapter04/
+/Act02_Chapter05/
+/Act02_Chapter06/
 
 # 游戏系统脚本 (非查询器所需, 仅根目录)
 /Common/

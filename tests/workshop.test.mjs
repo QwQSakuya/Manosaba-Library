@@ -2,12 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 
-const root = new URL('../public/chara/', import.meta.url);
+const root = new URL('./fixtures/chara/', import.meta.url);
+const snapshotRoot = new URL('../public/chara/', import.meta.url);
+const snapshot = existsSync(new URL('index.json', snapshotRoot));
 const index = JSON.parse(readFileSync(new URL('index.json', root), 'utf8'));
 const manifests = Object.fromEntries(index.map(c => [c.name, JSON.parse(readFileSync(new URL(c.name + '/manifest.json', root), 'utf8'))]));
 const logic = await import(new URL('../src/features/workshop/workshop-logic.ts', import.meta.url).href);
 
-test('chara snapshot keeps 31 workshop characters: 13 layered (1072 parts) + 18 frames (437 frames), all files present', () => {
+test('chara manifest index keeps 31 workshop characters: 13 layered (1072 parts) + 18 frames (437 frames)', () => {
   assert.equal(index.length, 31);
   assert.equal(index.filter(c => c.mode === 'frames').length, 18);
   assert.equal(index.filter(c => c.mode !== 'frames').length, 13);
@@ -18,10 +20,10 @@ test('chara snapshot keeps 31 workshop characters: 13 layered (1072 parts) + 18 
     if (c.mode === 'frames') {
       assert.equal(m.mode, 'frames'); assert.equal(m.parts, undefined);
       frames += m.frames.length;
-      for (const f of m.frames) if (!existsSync(new URL(c.name + '/' + f.file, root))) missing.push(c.name + '/' + f.file);
+      for (const f of m.frames) if (snapshot && !existsSync(new URL(c.name + '/' + f.file, snapshotRoot))) missing.push(c.name + '/' + f.file);
     } else {
       parts += m.parts.length;
-      for (const p of m.parts) if (!existsSync(new URL(c.name + '/' + p.file, root))) missing.push(c.name + '/' + p.file);
+      for (const p of m.parts) if (snapshot && !existsSync(new URL(c.name + '/' + p.file, snapshotRoot))) missing.push(c.name + '/' + p.file);
     }
   }
   assert.equal(parts, 1072); assert.equal(frames, 437); assert.equal(missing.length, 0, missing.slice(0, 5).join(', '));

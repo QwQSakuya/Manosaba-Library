@@ -1,4 +1,0 @@
-User-agent: *
-Disallow: /archive.html
-Disallow: /data/
-Disallow: /assets/audio/
