@@ -43,7 +43,27 @@ export default function Audio({ t }: { t: Translate }) {
   const audio = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
-    return () => { audio.current?.pause(); };
+    const element = audio.current!;
+    function bookmark() {
+      const match = /^#audio\/(bgm|voice|sfx)(?:\/(.*))?$/.exec(location.hash);
+      if (!match) return;
+      const tab = match[1] as Kind;
+      switchKind(tab);
+      if (tab !== 'bgm' || !match[2]) return;
+      let id: string;
+      try { id = decodeURIComponent(match[2]); } catch { return; }
+      const item = bgmItems.find(track => track.id === id);
+      if (!item) return;
+      element.pause();
+      element.src = audioUrl(item.file);
+      setCurrent({kind:'bgm',id,label:item.label,meta:item.category + ' · ' + t('audioBgm')});
+      setTime(0);
+      setDuration(0);
+      setError(false);
+    }
+    bookmark();
+    window.addEventListener('hashchange',bookmark);
+    return () => { window.removeEventListener('hashchange',bookmark); element.pause(); };
   }, []);
 
   const tokens = useMemo(() => query.trim().toLowerCase().split(/\s+/).filter(Boolean), [query]);

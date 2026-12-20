@@ -56,7 +56,7 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
   const person = people[actor];
   const loading=<div className="loading-leaf" role="status">{t('loading')}</div>;
   const compact = mode === 'fast';
-  const { knock, shot } = useSecrets(animate);
+  const { knock, shot, finishShot } = useSecrets(animate);
 
   usePageWheel(dialog,panel==='profile' && animate && !compact,actor);
   useReveal(dialog, panel, animate && !compact);
@@ -266,7 +266,7 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
       </Suspense> : evidence ? <Suspense fallback={loading}>
         <Evidence t={t} protect={protect} progress={prefs.progress} />
       </Suspense> : gallery ? <Suspense fallback={loading}>
-        <Gallery t={t} protect={protect} progress={prefs.progress} />
+        <Gallery t={t} protect={protect} progress={prefs.progress} shot={shot} finishShot={finishShot} animate={animate} />
       </Suspense> : audio ? <Suspense fallback={loading}>
         <Audio t={t} />
       </Suspense> : archive ? <Suspense fallback={loading}>

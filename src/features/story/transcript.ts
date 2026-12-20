@@ -85,27 +85,28 @@ export function autoDelay(text: string) {
   return Math.min(12000, Math.max(2400, 1200 + length * 140));
 }
 
-export type SoundAt = { music?: string[]; ambient?: string[]; effects: string[] };
+export type SoundAt = { music?: string[]; musicCue?: Media['events'][number]; ambient?: string[]; effects: string[] };
 function soundFiles(value: unknown) {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && !!item) : [];
 }
 /** Sound layers are the latest play/stop state at a line, plus one-shot SFX for that line. */
 export function soundAt(media: Media, index: number): SoundAt {
   let music: string[] | undefined;
+  let musicCue: SoundAt['musicCue'];
   let ambient: string[] | undefined;
   for (const event of media.events) {
     if (event.cursor > index) continue;
     if (event.channel === 'music' || event.channel === 'ambient') {
       const files = soundFiles(event.files);
       if (event.op === 'PlayBgm' && files.length) {
-        if (event.channel === 'music') music = files; else ambient = files;
+        if (event.channel === 'music') { music = files; musicCue = event; } else ambient = files;
       } else if (event.op === 'StopBgm') {
-        if (event.channel === 'music') music = undefined; else ambient = undefined;
+        if (event.channel === 'music') { music = undefined; musicCue = undefined; } else ambient = undefined;
       }
     }
   }
   const effects = media.events
     .filter(event => event.cursor === index && (event.channel === 'sfx' || event.op === 'PlaySfxModified'))
     .flatMap(event => soundFiles(event.files));
-  return { music, ambient, effects };
+  return { music, musicCue, ambient, effects };
 }

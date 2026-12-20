@@ -25,7 +25,7 @@ import '../styles/rooms.css';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#110e13" />
-    <meta name="robots" content="noindex" />
+    {(import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW === 'true') && <meta name="robots" content="noindex" />}
     <script is:inline>
       if (/^#(?:story|dialogue|cast|gallery|archive|audio|workshop|library|evidence|records|credits)(?:\/|$)/.test(location.hash)) document.documentElement.dataset.atlasEntry = 'true';
     </script>

@@ -6,20 +6,18 @@ import type { Preferences } from '../../components/preferences';
 import type { TheatreState } from '../theatre/useTheatre';
 import {
   type Note, type Backup, checkBackup, backupCounts, backupFilename, createNote, hasRecovery, legacyTheme,
-  loadNotes, makeBackup, normalizeSearch, recoverLast, saveNotes, saveRecovery, writeBackup,
+  loadNotes, makeBackup, normalizeSearch, recoverLast, changeNote, NoteConflict, watchLibrary, writeBackup,
 } from './personal-store';
 import './personal.css';
 
 type Tab = 'saved' | 'notes' | 'backup';
 const tabs: Tab[] = ['saved', 'notes', 'backup'];
-type Draft = { id: string | null; title: string; body: string; target: string };
+type Draft = { original: Note | null; title: string; body: string; target: string };
 
 function tabFromHash(): Tab {
   const value = window.location.hash.replace(/^#library\/?/, '').split('/')[0];
   return value === 'notes' || value === 'backup' ? value : 'saved';
 }
-function safeNotes() { try { return loadNotes(); } catch { return []; } }
-function safeRecovery() { try { return hasRecovery(); } catch { return false; } }
 function readFlash() {
   try { const value = sessionStorage.getItem('manosaba.library.flash'); sessionStorage.removeItem('manosaba.library.flash'); return value ?? ''; } catch { return ''; }
 }
@@ -29,13 +27,25 @@ export default function Personal({ t, locale, prefs, update, theatre, showScenes
   t: Translate; locale: Locale; prefs: Preferences; update: (p: Partial<Preferences>) => void; theatre: TheatreState;
 }) {
   const [tab, setTab] = useState<Tab>(tabFromHash);
-  const [notes, setNotes] = useState<Note[]>(safeNotes);
+  const [notes, setNotes] = useState<Note[]>([]);
   const [noteQuery, setNoteQuery] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [noteError, setNoteError] = useState('');
   const [candidate, setCandidate] = useState<Backup | null>(null);
   const [backupError, setBackupError] = useState('');
-  const [recovery] = useState(safeRecovery);
+  const [recovery,setRecovery] = useState(false);
+  const [busy,setBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    function refresh() {
+      void Promise.all([loadNotes(),hasRecovery()]).then(([items,available])=>{
+        if(active){setNotes(items);setRecovery(available);}
+      }).catch(()=>{if(active)setNoteError(t('myLibStoreFailed'));});
+    }
+    const stop = watchLibrary('notes',refresh);
+    refresh();
+    return ()=>{active=false;stop();};
+  }, [locale]);
   const [flash, setFlash] = useState(readFlash);
   const [legacy, setLegacy] = useState<'light' | 'dark' | null>(() => { try { return legacyTheme(); } catch { return null; } });
   const fileRef = useRef<HTMLInputElement>(null);
@@ -74,34 +84,40 @@ export default function Personal({ t, locale, prefs, update, theatre, showScenes
   const saved = theatre.library.saved;
   const date = (value: number) => new Date(value).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
 
-  function beginNew() { setNoteError(''); setDraft({ id: null, title: '', body: '', target: '' }); }
+  function beginNew() { setNoteError(''); setDraft({ original: null, title: '', body: '', target: '' }); }
   function beginEdit(note: Note) {
-    setNoteError(''); setDraft({ id: note.id, title: note.title, body: note.body, target: note.target });
+    setNoteError(''); setDraft({ original: note, title: note.title, body: note.body, target: note.target });
     requestAnimationFrame(() => document.getElementById('personal-note-form')?.scrollIntoView({ block: 'center' }));
+  }
+  async function commitNote(original:Note|null,next:Note|null) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await changeNote(original,next);
+      if (next || draft?.original?.id === original?.id) setDraft(null);
+      setNoteError('');
+      setNotes(await loadNotes());
+    } catch(error) {
+      setNoteError(t(error instanceof NoteConflict?'myLibNoteConflict':'myLibStoreFailed'));
+    } finally { setBusy(false); }
   }
   function submitNote() {
     if (!draft || (!draft.title.trim() && !draft.body.trim())) { setNoteError(t('myLibNoteNeed')); return; }
-    let next: Note[];
-    if (draft.id) {
-      next = notes.map(note => note.id === draft.id ? { ...note, title: draft.title.trim(), body: draft.body.trim(), target: draft.target, updatedAt: Date.now() } : note);
-    } else next = [createNote(draft.title, draft.body, draft.target), ...notes];
-    try { saveNotes(next); setNotes(next); setDraft(null); setNoteError(''); }
-    catch { setNoteError(t('myLibStoreFailed')); }
+    void commitNote(draft.original,createNote(draft.title,draft.body,draft.target));
   }
   function deleteNote(note: Note) {
-    if (!window.confirm(t('myLibDeleteConfirm'))) return;
-    const next = notes.filter(entry => entry.id !== note.id);
-    try { saveNotes(next); setNotes(next); if (draft?.id === note.id) setDraft(null); }
-    catch { setNoteError(t('myLibStoreFailed')); }
+    if (window.confirm(t('myLibDeleteConfirm'))) void commitNote(note,null);
   }
 
-  function exportBackup() {
+  async function exportBackup() {
     setBackupError('');
-    const body = JSON.stringify(makeBackup(), null, 2);
-    const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
-    const anchor = document.createElement('a');
-    anchor.href = url; anchor.download = backupFilename(); document.body.appendChild(anchor); anchor.click(); anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    try {
+      const body = JSON.stringify(await makeBackup(), null, 2);
+      const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+      const anchor = document.createElement('a');
+      anchor.href = url; anchor.download = backupFilename(); document.body.appendChild(anchor); anchor.click(); anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch { setBackupError(t('myLibStoreFailed')); }
   }
   async function readBackupFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]; event.target.value = '';
@@ -113,14 +129,16 @@ export default function Personal({ t, locale, prefs, update, theatre, showScenes
       setCandidate(result.backup);
     } catch { setBackupError(t('myLibInvalidJson')); }
   }
-  function applyBackup() {
-    if (!candidate) return;
-    try { saveRecovery(); writeBackup(candidate); sessionStorage.setItem('manosaba.library.flash', 'imported'); window.location.reload(); }
-    catch { setBackupError(t('myLibStoreFailed')); }
-  }
-  function restoreRecovery() {
-    try { if (recoverLast()) { sessionStorage.setItem('manosaba.library.flash', 'recovered'); window.location.reload(); } else setBackupError(t('myLibInvalidShape')); }
-    catch { setBackupError(t('myLibStoreFailed')); }
+  async function applyBackup(action: 'imported'|'recovered') {
+    if (busy || (action==='imported'&&!candidate)) return;
+    setBusy(true);
+    try {
+      const success = action==='imported' ? await writeBackup(candidate!) : await recoverLast();
+      if (!success) { setBackupError(t('myLibInvalidShape')); setBusy(false); return; }
+    } catch { setBackupError(t('myLibStoreFailed')); setBusy(false); return; }
+    setCandidate(null);
+    try { sessionStorage.setItem('manosaba.library.flash', action); } catch { /* Optional feedback only */ }
+    window.location.reload();
   }
   function applyLegacy() {
     if (!legacy) return; update({ theme: legacy }); setLegacy(null); setFlash('legacy');
@@ -184,10 +202,11 @@ export default function Personal({ t, locale, prefs, update, theatre, showScenes
 
       {tab === 'notes' && <div className="personal-panel" role="tabpanel" id="personal-panel-notes" aria-labelledby="personal-tab-notes">
         <div className="personal-panel-head"><div><h2>{t('myLibNotes')}</h2><p>{t('myLibNotesIntro')}</p></div>
-          <button type="button" className="personal-new" onClick={beginNew}>{t('myLibNewNote')} <span aria-hidden="true">＋</span></button></div>
+          <button type="button" className="personal-new" disabled={busy} onClick={beginNew}>{t('myLibNewNote')} <span aria-hidden="true">＋</span></button></div>
 
+        {!draft && noteError && <p className="personal-error" role="alert">{noteError}</p>}
         {draft && <form className="personal-note-form" id="personal-note-form" onSubmit={event => { event.preventDefault(); submitNote(); }}>
-          <div className="personal-form-head"><span>{draft.id ? t('myLibEdit') : t('myLibNewNote')}</span>
+          <div className="personal-form-head"><span>{draft.original ? t('myLibEdit') : t('myLibNewNote')}</span>
             <button type="button" aria-label={t('myLibCancel')} onClick={e=>dismiss(e.currentTarget.closest('form'),()=>{setDraft(null);setNoteError('');})}><Cross/></button></div>
           <label><span>{t('myLibNoteTitle')}</span><input type="text" value={draft.title} maxLength={200} onChange={e => setDraft({ ...draft, title: e.target.value })} autoFocus /></label>
           <label><span>{t('myLibNoteBody')}</span><textarea value={draft.body} rows={5} maxLength={20000} onChange={e => setDraft({ ...draft, body: e.target.value })} /></label>
@@ -198,7 +217,7 @@ export default function Personal({ t, locale, prefs, update, theatre, showScenes
           </select></label>}
           <div className="personal-form-foot"><span role="status">{noteError}</span>
             <button type="button" onClick={e=>dismiss(e.currentTarget.closest('form'),()=>{setDraft(null);setNoteError('');})}>{t('myLibCancel')}</button>
-            <button type="submit" className="personal-primary" disabled={!draft.title.trim() && !draft.body.trim()}>{draft.id ? t('myLibUpdateNote') : t('myLibSaveNote')}</button></div>
+            <button type="submit" className="personal-primary" disabled={busy || (!draft.title.trim() && !draft.body.trim())}>{draft.original ? t('myLibUpdateNote') : t('myLibSaveNote')}</button></div>
         </form>}
 
         {notes.length>0 && <div className="personal-note-tools">
@@ -215,7 +234,7 @@ export default function Personal({ t, locale, prefs, update, theatre, showScenes
             <path fill="var(--paper)" d="M86 2Q90 15 103 16Q90 18 86 31Q83 18 70 16Q83 15 86 2Z"/>
           </svg>
           <p>{t('myLibNoNotes')}</p>
-          <button type="button" onClick={beginNew}>{t('myLibNewNote')} →</button></div>
+          <button type="button" disabled={busy} onClick={beginNew}>{t('myLibNewNote')} →</button></div>
         : !visibleNotes.length ? <div className="personal-empty"><span aria-hidden="true">◇</span><p>{t('myLibNoResults')}</p>
           <button type="button" onClick={() => setNoteQuery('')}>{t('clear')}</button></div>
         : <ul className="personal-notes">
@@ -223,8 +242,8 @@ export default function Personal({ t, locale, prefs, update, theatre, showScenes
             const target = note.target ? saved.find(scene => scene.id === note.target) : undefined;
             return <li className="personal-note" key={note.id}>
               <div className="personal-note-top"><time>{date(note.updatedAt)}</time>
-                <div><button type="button" onClick={() => beginEdit(note)}>{t('myLibEdit')}</button>
-                  <button type="button" onClick={() => deleteNote(note)}>{t('myLibDelete')}</button></div></div>
+                <div><button type="button" disabled={busy} onClick={() => beginEdit(note)}>{t('myLibEdit')}</button>
+                  <button type="button" disabled={busy} onClick={() => deleteNote(note)}>{t('myLibDelete')}</button></div></div>
               {note.title && <h3>{note.title}</h3>}<p className="personal-note-body">{note.body}</p>
               {note.target && <p className="personal-note-target">{t('myLibAttached')} · {target
                 ? <button type="button" onClick={() => openScene(note.target)}>{target.names[locale]} →</button>
@@ -257,10 +276,10 @@ export default function Personal({ t, locale, prefs, update, theatre, showScenes
             <span>{t('myLibNotes')} <b>{backupCounts(candidate).notes}</b></span><span>{t('myLibProgress')} <b>{backupCounts(candidate).progress} / 12</b></span></div>
           <p>{t('myLibApplyWarn')}</p>
           <div><button type="button" onClick={e=>dismiss(e.currentTarget.closest('.personal-preview'),()=>setCandidate(null))}>{t('myLibCancel')}</button>
-            <button type="button" className="personal-primary" onClick={applyBackup}>{t('myLibApply')}</button></div>
+            <button type="button" className="personal-primary" disabled={busy} onClick={()=>applyBackup('imported')}>{t('myLibApply')}</button></div>
         </div>}
         {recovery && <div className="personal-recovery"><h3>{t('myLibRecovery')}</h3><p>{t('myLibRecoveryHint')}</p>
-          <button type="button" onClick={restoreRecovery}>{t('myLibRestore')} ↺</button></div>}
+          <button type="button" disabled={busy} onClick={()=>applyBackup('recovered')}>{t('myLibRestore')} ↺</button></div>}
         {legacy && <div className="personal-legacy"><h3>{t('myLibLegacy')}</h3><p>{t('myLibLegacyText')}</p>
           <button type="button" onClick={applyLegacy}>{t('myLibUseLegacy')}</button></div>}
         <p className="personal-store-note">{t('myLibStoreNote')}</p>

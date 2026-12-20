@@ -1,6 +1,7 @@
+import { wakeStill } from '../secrets/Secrets';
 import { NoahTide } from '../secrets/NoahTide';
 import { dismiss } from '../../components/dismiss';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { Translate } from '../../i18n/interface';
 import { galleryCategories, galleryItems, galleryById, type GalleryItem } from './gallery-data';
 import './gallery.css';
@@ -29,9 +30,15 @@ function readHash(): Spot {
   const raw = window.location.hash.startsWith('#gallery') ? window.location.hash.slice(8) : '';
   if (!raw || raw === '/') return { category: 'stills', id: null };
   const parts = raw.replace(/^\/+/, '').split('/').filter(Boolean);
-  let category = parts[0] ? decodeURIComponent(parts[0]) : 'stills';
+  let category: string;
+  let id: string | null;
+  try {
+    category = parts[0] ? decodeURIComponent(parts[0]) : 'stills';
+    id = parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : null;
+  } catch {
+    return { category:'stills', id:null };
+  }
   if (category !== 'all' && !categoryCount.has(category)) category = 'all';
-  let id: string | null = parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : null;
   if (id) {
     const item = galleryById.get(id);
     if (!item || !availableById.has(id)) id = null;
@@ -45,7 +52,9 @@ function writeHash(category: string, id: string | null) {
   window.history.replaceState(null, '', '#gallery/' + encodeURIComponent(category) + (id ? '/' + encodeURIComponent(id) : ''));
 }
 
-export default function Gallery({ t, protect, progress }: { t: Translate; protect: boolean; progress: number }) {
+export default function Gallery({ t, protect, progress, shot, finishShot, animate }: {
+  t: Translate; protect: boolean; progress: number; shot:boolean; finishShot:()=>void; animate:boolean;
+}) {
   const initial = readHash();
   const [category, setCategory] = useState(initial.category);
   const [openId, setOpenId] = useState<string | null>(initial.id);
@@ -54,10 +63,22 @@ export default function Gallery({ t, protect, progress }: { t: Translate; protec
   const [revealed, setRevealed] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const gated = protect && progress < 12 && !revealed;
+  // An intentional four-click visit grants exactly this print, never the rest of a gated collection.
+  const [gift, setGift] = useState(shot && initial.id === wakeStill);
+  const isolated = gated && gift && openId === wakeStill;
+  const blocked = gated && !isolated;
+  const [waking, setWaking] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    return gift || (params.get('wakeup') === '1' && params.get('open') === initial.id);
+  });
+  const [opening, setOpening] = useState(false);
+  const print = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
     const sync = () => {
       const spot = readHash();
+      setGift(false);
+      setWaking(false);
       setCategory(spot.category);
       setOpenId(spot.id);
       setQuery('');
@@ -67,12 +88,28 @@ export default function Gallery({ t, protect, progress }: { t: Translate; protec
     return () => window.removeEventListener('hashchange', sync);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = dialog.current;
-    if (!node) return;
-    if (!gated && openId && !node.open) node.showModal();
-    if ((gated || !openId) && node.open) node.close();
-  }, [gated, openId]);
+    if (node && !blocked && openId && !node.open) node.showModal();
+    if (node?.open && (blocked || !openId)) node.close();
+    if (shot) finishShot();
+  }, [blocked, openId, shot, finishShot]);
+
+  useEffect(() => {
+    if (!waking || blocked || !openId) return;
+    const image = print.current;
+    if (!animate || !image) { setWaking(false); return; }
+    let cancelled = false;
+    let timer = 0;
+    function open() {
+      if (cancelled || timer) return;
+      setOpening(true);
+      timer = window.setTimeout(() => setWaking(false), 1450);
+    }
+    const fallback = window.setTimeout(open, 2500);
+    void image.decode().then(open, open);
+    return () => { cancelled = true; clearTimeout(timer); clearTimeout(fallback); };
+  }, [waking, blocked, openId, animate]);
 
   const filtered = useMemo(() => {
     const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -115,13 +152,16 @@ export default function Gallery({ t, protect, progress }: { t: Translate; protec
   }
   function closeItem() {
     dismiss(dialog.current,()=>{
+      setGift(false);
+      setWaking(false);
       setOpenId(null);
       writeHash(category, null);
     });
   }
   function stepItem(delta: number) {
-    if (!selected || selectedIndex < 0 || !filtered.length) return;
+    if (isolated || !selected || selectedIndex < 0 || !filtered.length) return;
     const next = filtered[(selectedIndex + delta + filtered.length) % filtered.length];
+    setWaking(false);
     setOpenId(next.id);
     writeHash(category, next.id);
   }
@@ -152,7 +192,7 @@ export default function Gallery({ t, protect, progress }: { t: Translate; protec
     </div>
   );
 
-  if (gated) {
+  if (blocked) {
     return (
       <div className="gallery-page gallery-page--guarded">
         {masthead}
@@ -168,7 +208,7 @@ export default function Gallery({ t, protect, progress }: { t: Translate; protec
 
   return (
     <div className="gallery-page">
-      {masthead}
+      {!isolated && <>{masthead}
 
       <div className="gallery-toolbar">
         <div className="gallery-search">
@@ -221,7 +261,8 @@ export default function Gallery({ t, protect, progress }: { t: Translate; protec
         </div>
       )}
 
-      <dialog ref={dialog} className="gallery-dialog" aria-labelledby="gallery-open-title"
+      </>}
+      <dialog ref={dialog} className="gallery-dialog" data-wake={waking ? opening ? 'opening' : 'closed' : undefined} aria-labelledby="gallery-open-title"
         onCancel={event => { event.preventDefault(); closeItem(); }}
         onClick={event => { if (event.target === event.currentTarget) closeItem(); }} onKeyDown={onDialogKey}>
         {selected && <div className="gallery-viewer">
@@ -230,7 +271,7 @@ export default function Gallery({ t, protect, progress }: { t: Translate; protec
             <button type="button" className="gallery-close" aria-label={t('close')} onClick={closeItem}>×</button>
           </div>
           <div className="gallery-viewer-stage">
-            <img key={selected.id} src={photoUrl(selected.file)} alt={selected.title} />
+            <img ref={print} key={selected.id} src={photoUrl(selected.file)} alt={selected.title} />
             {selected.id==='Profile_Noah' && <NoahTide/>}
           </div>
           <div className="gallery-viewer-bar">
@@ -244,11 +285,11 @@ export default function Gallery({ t, protect, progress }: { t: Translate; protec
             </dl>
             <a className="gallery-download" href={photoUrl(selected.file)} download={selected.id + '.webp'}>{t('galleryDownload')} ↓</a>
           </div>
-          <div className="gallery-viewer-nav">
+          {!isolated && <div className="gallery-viewer-nav">
             <button type="button" onClick={() => stepItem(-1)}>← {t('prev')}</button>
             <span>{t('gallery')} · {categoryLabel(selected.category)}</span>
             <button type="button" onClick={() => stepItem(1)}>{t('next')} →</button>
-          </div>
+          </div>}
         </div>}
       </dialog>
     </div>

@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Translate } from '../../i18n/interface';
 import notice from '../../../assets/audio/sfx/Common/Sfx_Common_001 Notice1.ogg?url';
 import gun from '../../../assets/audio/sfx/Scenario/Sfx_Scenario_038 Gun fire.ogg?url';
 import picture from '../../../assets/egg-fubuki.jpg?url';
 
-// Keep the original destinations until the new gallery has its own wake-up view.
-const wakeUp = 'https://manosaba-library.com/gallery.html?open=Still_330_001&wakeup=1';
+export const wakeStill = 'Still_330_001';
+const wakeUp = '#gallery/stills/' + wakeStill;
 const film = 'https://www.bilibili.com/video/BV1rP3164Emu/';
 const voice = 'https://r2.manosaba-library.com/Assets/%23WitchTrials/Audio/Voice/Act02_Chapter01/Act02_Chapter01_Trial08/0201Trial08_Ema022.ogg';
 
@@ -23,6 +23,10 @@ function useSound() {
 export function useSecrets(animate: boolean) {
   const hits = useRef(0);
   const [shot, setShot] = useState(false);
+  const finishShot = useCallback(() => {
+    hits.current = 0;
+    setShot(false);
+  }, []);
   const play = useSound();
   useEffect(() => {
     let progress = 0;
@@ -44,8 +48,8 @@ export function useSecrets(animate: boolean) {
       }
     }
     function reset() {
-      hits.current = progress = 0;
-      setShot(false);
+      progress = 0;
+      finishShot();
     }
     window.addEventListener('keydown', key);
     window.addEventListener('pageshow', reset);
@@ -56,9 +60,11 @@ export function useSecrets(animate: boolean) {
   }, []);
   useEffect(() => {
     if (!shot) return;
-    const timer = window.setTimeout(() => location.assign(wakeUp), animate ? 1400 : 320);
-    return () => clearTimeout(timer);
-  }, [shot, animate]);
+    const timer = window.setTimeout(() => { location.hash = wakeUp; }, animate ? 1400 : 320);
+    // The gallery takes over the blackout once mounted. Never trap input on a failed load.
+    const fallback = window.setTimeout(finishShot, 8000);
+    return () => { clearTimeout(timer); clearTimeout(fallback); };
+  }, [shot, animate, finishShot]);
 
   function knock(button: HTMLButtonElement) {
     if (shot) return;
@@ -75,7 +81,7 @@ export function useSecrets(animate: boolean) {
       })), { duration: 340, easing: 'ease-out' });
     }
   }
-  return { knock, shot };
+  return { knock, shot, finishShot };
 }
 
 export function Butterflies({ animate, t }: { animate: boolean; t: Translate }) {

@@ -128,3 +128,32 @@ dialog.gallery-dialog[open] { display:block; animation:galleryDialogIn .25s var(
   .gallery-frame,.gallery-frame img { transition:none; }
 }
 main[data-motion=off] .gallery-card { animation:none; }
+
+/* Keep the eyelids inside the modal's top layer. Only the secret arrival uses them. */
+dialog.gallery-dialog[open][data-wake] { animation:none; }
+.gallery-dialog[data-wake]::before,
+.gallery-dialog[data-wake]::after {
+  content:''; position:fixed; z-index:10; inset-inline:-12vw;
+  height:76dvh; pointer-events:none;
+  background:radial-gradient(ellipse 53% 21% at 50% var(--edge-y), transparent 96%, #050206 100%);
+  filter:blur(5px); transform:translateY(0);
+}
+.gallery-dialog[data-wake]::before {
+  --lift:-1; --edge-y:100%; top:-7dvh;
+}
+.gallery-dialog[data-wake]::after {
+  --lift:1; --edge-y:0%; bottom:-7dvh;
+}
+.gallery-dialog[data-wake=opening]::before,
+.gallery-dialog[data-wake=opening]::after {
+  animation:open-eyes 1.12s .26s cubic-bezier(.36,0,.18,1) both;
+}
+@keyframes open-eyes {
+  0% { transform:translateY(0); }
+  22% { transform:translateY(calc(var(--lift) * 13dvh)); }
+  36% { transform:translateY(calc(var(--lift) * 5dvh)); }
+  100% { transform:translateY(calc(var(--lift) * 70dvh)); filter:blur(14px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .gallery-dialog[data-wake]::before,.gallery-dialog[data-wake]::after { display:none; }
+}

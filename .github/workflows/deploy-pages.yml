@@ -39,6 +39,14 @@ jobs:
         env:
           SITE_BASE: /Manosaba-Library/
 
+      - name: Install Chromium for browser tests
+        run: npx playwright-core install --with-deps chromium --only-shell
+
+      - name: Test the built site
+        run: npm test
+        env:
+          SITE_BASE: /Manosaba-Library/
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 

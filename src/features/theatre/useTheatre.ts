@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Scene } from './scenes';
-import { advance, collections, empty, playback, restoreReel, type Group } from './reel';
+import { advance, collections, empty, playback, type Group } from './reel';
 
-const key = 'manosaba.theatre.v2';
+import { useSetting } from '../personal/useSetting';
 
 export function useTheatre(featured: Scene[], progress: number, ready: boolean) {
   const [catalog, setCatalog] = useState<Scene[]>(featured);
-  const [reel, setReel] = useState(empty);
+  const [reel, setReel, reelReady] = useSetting('theatre', empty);
+  const [pending, queue] = useState<{node:string;id:string}|null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
   const library = useMemo(() => collections(
@@ -14,9 +15,6 @@ export function useTheatre(featured: Scene[], progress: number, ready: boolean) 
     [featured, catalog, progress, reel.saved]);
   const current = playback(reel, library);
 
-  useEffect(() => {
-    try { setReel(restoreReel(localStorage.getItem(key))); } catch { /* Session only. */ }
-  }, []);
   useEffect(() => {
     const abort = new AbortController();
     setFailed(false);
@@ -33,33 +31,38 @@ export function useTheatre(featured: Scene[], progress: number, ready: boolean) 
     return () => abort.abort();
   }, [attempt]);
   useEffect(() => {
-    if (!ready) return;
-    try { localStorage.setItem(key, JSON.stringify(reel)); } catch { /* Session only. */ }
-  }, [ready, reel]);
-
-  useEffect(() => {
-    if (catalog === featured || !ready) return;
+    if (catalog === featured || !ready || !reelReady) return;
     if (reel.temporary && !current.temporary) setReel(prev =>
       prev.temporary === reel.temporary ? { ...prev, temporary: '' } : prev);
-  }, [ready, catalog, featured, reel.temporary, current.temporary]);
+  }, [ready, reelReady, catalog, featured, reel.temporary, current.temporary, setReel]);
 
   useEffect(() => {
     function onStory(event: Event) {
       const detail = (event as CustomEvent).detail;
-      const scene = library.stills.find(s => s.id === detail?.id && s.nodes.includes(detail.node));
-      if (scene) setReel(prev => ({ ...prev, temporary: scene.id }));
+      queue(detail?.id && detail.node ? {id:detail.id,node:detail.node} : null);
     }
     window.addEventListener('manosaba:story-cg', onStory);
     return () => window.removeEventListener('manosaba:story-cg', onStory);
-  }, [library]);
+  }, []);
+
+  useEffect(() => {
+    if (!pending || !ready || !reelReady || catalog === featured) return;
+    // Consume once, against the current spoiler-filtered library, including after a retry.
+    const scene = library.stills.find(s => s.id === pending.id && s.nodes.includes(pending.node));
+    if (scene) setReel(prev => ({...prev, temporary:scene.id}));
+    queue(null);
+  }, [pending, ready, reelReady, catalog, featured, library, setReel]);
 
   function choose(group: Group, selected: string) {
+    queue(null);
     setReel(prev => ({ ...prev, group, selected, temporary: '' }));
   }
   function preview(id: string) {
+    queue(null);
     setReel(prev => ({ ...prev, temporary: id }));
   }
   function move(offset: number) {
+    queue(null);
     setReel(prev => {
       const { list, index } = playback(prev, library);
       return advance(prev, list, index, offset);

@@ -36,12 +36,14 @@ Wiki 來源記錄條目、作者或社群、URL、引用位置、授權、查閱
 
 導讀短標題、第一章選圖及審判首句發言者放在 src/features/story 的 atlas.ts 與 captions.ts。僅供 UI 導覽，不回寫舊劇本或標註器。含 Common_Return 的 trialChoices 長度不等於可查的異議總數。0103Trial07_Choice008、0202Trial04_Choice004 缺少 resultRange，顯示選項並停用跳轉。
 
-## 個人圖書館 localStorage（Run 14）
+## 個人圖書館與備份
 
-- 收藏仍只存在 `manosaba.theatre.v2` 的 `saved` 陣列（順序即顯示順序）；個人圖書館不複製這份清單，重用 theatre 的 choose／shift／toggle。防劇透按 progress 過濾與選景一致。
-- 筆記存 `manosaba.library.v1`：`{version:1, notes:[{id:string,title:string,body:string,target:string,createdAt:number,updatedAt:number}]}`。title ≤200、body ≤20000；空格略去；不是 array 或舊的裸 array 都能 normalize。重複或空白 id 由 client 重新產生。target 是活動的精選 scene id 或空字串。
-- 匯出備份：`{app:'manosaba-library', version:1, exportedAt:ISO, preferences:{locale,theme,mode,motion,protect,progress}, theatre:{group,selected,saved[],temporary}, audio:{voice,music,ambient,effects}|null, notes:{version:1,notes:[...]}}`。import 驗版本/shape，並 restore 對 preferences 與 Reel 做白名單與範圍重設；audio 0..1。匯入前把當前 `makeBackup()` 存到 `manosaba.library.recovery.v1`，套用才寫回 `manosaba.ui.v2`／`theatre.v2`／`audio.v1`／`library.v1`。bad JSON 不會改任何資料。
-- `theme`（舊站 localStorage）只作為 legacy theme hint，需使用者按「沿用旧站主题」才 import 到 ui 偏好。沒有把舊 ms_player_state 等未知 key 自動混入。
+瀏覽器以 IndexedDB 的 `manosaba.library.v2` 保存資料。第一次開啟時，資料庫在建立交易中讀取同源 localStorage 的 `manosaba.ui.v2`、`manosaba.theatre.v2`、`manosaba.audio.v1`、`manosaba.library.v1` 和 `manosaba.library.recovery.v1`。舊鍵保持原樣，往後只讀寫資料庫。不同網域之間仍需匯出再匯入。舊站的 theme 只用於手動沿用主題。
+
+- settings 保存 preferences、theatre 和 audio。theatre.saved 的順序即顯示順序。防劇透按 progress 過濾。
+- notes 用筆記 id 為主鍵，每筆有 title、body、target、createdAt 和 updatedAt。單筆修改與刪除先在同一讀寫交易中核對原文和時間。版本不符時保留編輯中的草稿。其他分頁透過 BroadcastChannel 收到提交後通知，頁面重新顯示或取得焦點也會重新讀取。
+- JSON 備份沿用版本 1，含 app、version、exportedAt、preferences、theatre、audio 和 notes。notes 沿用 version 1 及 notes 陣列。匯出在同一唯讀交易中取得所有欄位。
+- 匯入時以同一個交易寫入 recovery.previous、套用設定並替換筆記。若任何一步失敗，原資料與已有復原副本一起保留。成功還原時才會在同一交易中移除該副本。
 
 ## Trial Tagger 2 的本機工作區
 

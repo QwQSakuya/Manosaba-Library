@@ -1,3 +1,4 @@
+import { useSetting } from '../personal/useSetting';
 import { dismiss } from '../../components/dismiss';
 import { Chooser } from '../../components/Chooser';
 import { type CSSProperties, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -104,8 +105,7 @@ function Pages({ book,frame,chapter,media,ja,t,lang,line,locate,goto,animate,fol
   const [replayError,setReplayError] = useState(false);
   const replayMusic = useRef<HTMLAudioElement>(null);
   const replayAmbient = useRef<HTMLAudioElement>(null);
-  const [levels,setLevels] = useState<ReplayLevels>(defaultLevels);
-  const [levelsReady,setLevelsReady] = useState(false);
+  const [levels,setLevels] = useSetting('audio',defaultLevels);
 
   const levelsRef = useRef(levels);
   levelsRef.current = levels;
@@ -123,10 +123,12 @@ function Pages({ book,frame,chapter,media,ja,t,lang,line,locate,goto,animate,fol
   const playPrev = previousVisibleIndex(playOrder, active);
   const playBlocked = crossesChoice(cursor, active, playNext);
   const replaySoundState = useMemo(() => soundAt(media, active), [media, active]);
+  const { musicCue } = replaySoundState;
   const musicFile = loopTrack(replaySoundState.music);
+  const intro = replaySoundState.music?.find(file => /_intro\./i.test(file) && file !== musicFile);
   const ambientFile = loopTrack(replaySoundState.ambient);
   useEffect(() => {
-    if (still) window.dispatchEvent(new CustomEvent('manosaba:story-cg', {detail:{node:frame.id,id:still}}));
+    window.dispatchEvent(new CustomEvent('manosaba:story-cg', {detail:{node:frame.id,id:still}}));
   }, [still,frame.id]);
 
   function scroll(i:number, smooth=false) {
@@ -187,24 +189,6 @@ function Pages({ book,frame,chapter,media,ja,t,lang,line,locate,goto,animate,fol
     return ()=>{bgm?.pause();amb?.pause();};
   },[replay]);
   useEffect(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem('manosaba.audio.v1') || 'null');
-      if (saved && typeof saved === 'object') {
-        const next = { ...defaultLevels };
-        for (const key of Object.keys(next) as (keyof ReplayLevels)[]) {
-          const value = (saved as Record<string, unknown>)[key];
-          if (typeof value === 'number' && value >= 0 && value <= 1) next[key] = value;
-        }
-        setLevels(next);
-      }
-    } catch { /* Storage can be unavailable; the defaults still work. */ }
-    setLevelsReady(true);
-  }, []);
-  useEffect(() => {
-    if (!levelsReady) return;
-    try { localStorage.setItem('manosaba.audio.v1', JSON.stringify(levels)); } catch { /* This tab still has the mix. */ }
-  }, [levels, levelsReady]);
-  useEffect(() => {
     if (replaySound.current) replaySound.current.volume = levels.voice;
     if (replayMusic.current) replayMusic.current.volume = levels.music;
     if (replayAmbient.current) replayAmbient.current.volume = levels.ambient;
@@ -222,15 +206,31 @@ function Pages({ book,frame,chapter,media,ja,t,lang,line,locate,goto,animate,fol
   useEffect(() => {
     const player = replayMusic.current;
     if (!player) return;
-    if (!replay || !musicFile) {
-      player.pause(); player.removeAttribute('src'); player.load(); delete player.dataset.track; return;
+    if (!replay || !musicFile) return;
+    const play = (file: string, loop: boolean) => {
+      player.loop = loop;
+      player.src = audioPath(file);
+      player.volume = levelsRef.current.music;
+      if (!replayPaused.current) void player.play().catch(() => {});
+    };
+    const detach = () => { player.onended = null; player.onerror = null; };
+    function startLoop() {
+      detach();
+      play(musicFile,true);
     }
-    if (player.dataset.track !== musicFile) {
-      player.dataset.track = musicFile; player.src = audioPath(musicFile); player.loop = true;
-    }
-    player.volume = levelsRef.current.music;
-    if (replayPaused.current) player.pause(); else void player.play().catch(() => {});
-  }, [replay, musicFile]);
+    // Event identity is stable across adjacent lines. Seeking into the middle skips the intro.
+    if (intro && musicCue?.cursor === active) {
+      player.onended = startLoop;
+      player.onerror = startLoop;
+      play(intro,false);
+    } else startLoop();
+    return () => {
+      detach();
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+    };
+  }, [replay, musicCue, musicFile, intro]);
   useEffect(() => {
     const player = replayAmbient.current;
     if (!player) return;
@@ -593,7 +593,7 @@ function Pages({ book,frame,chapter,media,ja,t,lang,line,locate,goto,animate,fol
         </div>}
         {replayError && <button className="book-error replay-error" onClick={() => setReplayError(false)}>{t('playError')} ×</button>}
         <audio ref={replaySound} />
-        <audio ref={replayMusic} className="replay-music" loop />
+        <audio ref={replayMusic} className="replay-music" />
         <audio ref={replayAmbient} className="replay-ambient" loop />
       </div>}
     </dialog>
