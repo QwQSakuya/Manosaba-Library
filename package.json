@@ -26,6 +26,7 @@
     "@astrojs/check": "0.9.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "opencc-js": "^1.4.2",
     "typescript": "6.0.3"
   }
 }

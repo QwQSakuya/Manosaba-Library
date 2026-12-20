@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Locale, Translate } from '../../i18n/interface';
 import type { Preferences } from '../../components/preferences';
 import { groups, type Group } from './reel';
+import { Progress, Cross } from '../../components/Chooser';
 import type { TheatreState } from './useTheatre';
 
 type ProgressProps = {
@@ -9,27 +10,6 @@ type ProgressProps = {
   prefs: Preferences;
   update: (change: Partial<Preferences>) => void;
 };
-
-export function Progress({ t, prefs, update }: ProgressProps) {
-  const en = prefs.locale === 'en';
-  return <label className="progress-select">{t('progress')}
-    <select value={prefs.protect ? prefs.progress : -1}
-      onChange={e => {
-        const progress = Number(e.target.value);
-        update(progress < 0 ? { protect: false } : { protect: true, progress });
-      }}>
-      <option value={0}>{t('fresh')}</option>
-      {[1, 2].map(act => <optgroup key={act} label={en ? 'Act ' + act : act + t('run')}>
-        {Array.from({ length: act === 1 ? 5 : 6 }, (_, i) =>
-          <option key={i} value={i + 1 + (act - 1) * 5}>
-            {en ? 'Act ' + act + ' · Ch. ' + (i + 1) : act + t('run') + ' · ' + (i + 1) + t('chapter')}
-          </option>)}
-      </optgroup>)}
-      <option value={12}>{t('cleared')}</option>
-      {!prefs.protect && <option value={-1}>{t('unrestricted')}</option>}
-    </select>
-  </label>;
-}
 
 export type Shelf = 'closed' | 'row' | 'grid';
 type Props = ProgressProps & {
@@ -45,6 +25,7 @@ export function Collection({ state, finish, grid, toggle, ...props }: Props) {
   const group = chosen ?? state.group;
   const bar = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
+  const ruler = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   useLayoutEffect(()=>{ close.current?.focus({preventScroll:true}); },[]);
   useLayoutEffect(()=>{
@@ -52,10 +33,23 @@ export function Collection({ state, finish, grid, toggle, ...props }: Props) {
     const tile=track.querySelector<HTMLElement>('[data-active=true]');
     track.scrollLeft=0;
     track.scrollTop=0;
-    if (!tile) return;
-    if (grid) track.scrollTop=tile.offsetTop;
-    else track.scrollLeft=tile.offsetLeft - 4;
-  },[grid,group,state.library.all.length]);
+    if (tile) {
+      if (grid) track.scrollTop=tile.offsetTop;
+      else track.scrollLeft=tile.offsetLeft - (track.clientWidth-tile.offsetWidth)/2;
+    }
+    function measure() {
+      const {clientWidth, scrollWidth, scrollLeft} = track;
+      const bar = ruler.current;
+      if (!bar || !clientWidth) return;
+      bar.style.setProperty('--at', scrollLeft / scrollWidth * 100 + '%');
+      bar.style.setProperty('--portion', clientWidth / scrollWidth * 100 + '%');
+    }
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(track);
+    track.addEventListener('scroll',measure);
+    return () => { resize.disconnect(); track.removeEventListener('scroll',measure); };
+  },[grid,group,state.library.all.length,state.library[group].length]);
   useLayoutEffect(() => {
     const strip = bar.current!;
     const item = strip.querySelector<HTMLElement>('[aria-pressed=true]')!;
@@ -79,10 +73,14 @@ export function Collection({ state, finish, grid, toggle, ...props }: Props) {
   }
   return <div className="collection" role="region" aria-label={t('collection')} data-grid={grid}>
     <div className="shelf-heading">
-      <h2>{t('collection')}</h2>
+      <h2><i lang="en">Scenes</i>{locale !== 'en' && <span>{t('collection')}</span>}</h2>
       <Progress {...props}/>
-      <button className="grid-switch" onClick={toggle}>{grid?t('collapse'):t('seeAll')} {grid?'↓':'↗'}</button>
-      <button className="shelf-close" ref={close} aria-label={t('close')} onClick={finish}>×</button>
+      <button className="grid-switch" onClick={toggle} aria-expanded={grid}>
+        <svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true">
+          {Array.from({length:9},(_,i)=><rect key={i} x={i%3*7} y={Math.floor(i/3)*7} width="5" height="5"/>)}
+        </svg>{grid?t('collapse'):t('seeAll')}
+      </button>
+      <button className="shelf-close" ref={close} aria-label={t('close')} onClick={finish}><Cross/></button>
     </div>
     <div className="collection-toolbar">
       <div ref={bar} className="groups">
@@ -103,7 +101,7 @@ export function Collection({ state, finish, grid, toggle, ...props }: Props) {
           <span>{state.loading ? '…' : scenes.length ? t('progressHint') :
             t(group === 'saved' ? 'emptyList' : 'locked')}</span>}
       </div>}
-    <div className="contact-sheet" ref={sheet}
+    <div className="contact-sheet" key={group} ref={sheet}
       onWheel={e=>{
         if (!grid && !e.ctrlKey && Math.abs(e.deltaY)>Math.abs(e.deltaX)) {
           e.currentTarget.scrollLeft+=e.deltaY*(e.deltaMode?34:1);
@@ -112,7 +110,7 @@ export function Collection({ state, finish, grid, toggle, ...props }: Props) {
       {scenes.map((scene, i) => {
         const saved = state.library.saved.includes(scene);
         const name = scene.names[locale];
-        return <article key={scene.id} data-active={scene.id === active.id}>
+        return <article key={scene.id} data-saved={saved} data-active={scene.id === active.id}>
           <button className="frame" onClick={() => { state.choose(group, scene.id); finish(); }}
             aria-label={name}>
             <img loading="lazy" decoding="async" src={scene.thumb} alt="" />
@@ -144,5 +142,6 @@ export function Collection({ state, finish, grid, toggle, ...props }: Props) {
         </article>;
       })}
     </div>
+    {!grid && scenes.length > 0 && <div aria-hidden="true" ref={ruler} className="film-ruler"><i/></div>}
   </div>;
 }

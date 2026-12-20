@@ -1,0 +1,256 @@
+import { NoahTide } from '../secrets/NoahTide';
+import { dismiss } from '../../components/dismiss';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { Translate } from '../../i18n/interface';
+import { galleryCategories, galleryItems, galleryById, type GalleryItem } from './gallery-data';
+import './gallery.css';
+
+// During development Vite serves the files directly. Importing every URL module
+// in the browser would stall the first visit with thousands of tiny requests.
+const photos: Record<string,string> = import.meta.env.DEV
+  ? Object.fromEntries(Object.keys(import.meta.glob('../../../assets/cg/**/*.webp')).map(key=>[
+      key,import.meta.env.BASE_URL.replace(/\/?$/, '/')+key.slice('../../../'.length).split('/').map(encodeURIComponent).join('/'),
+    ]))
+  : (await import('./photos')).default;
+function photoUrl(relative: string) {
+  return photos['../../../assets/cg/' + relative];
+}
+const availableItems = galleryItems.filter(item => photoUrl(item.file) && photoUrl(item.thumb));
+const availableById = new Set(availableItems.map(item => item.id));
+const categoryCount = new Map<string, number>();
+for (const item of availableItems) categoryCount.set(item.category, (categoryCount.get(item.category) ?? 0) + 1);
+const availableCategories = galleryCategories.filter(category => categoryCount.has(category.id));
+const missingCount = galleryItems.length - availableItems.length;
+const PAGE = 60;
+
+type Spot = { category: string; id: string | null };
+function readHash(): Spot {
+  if (typeof window === 'undefined') return { category: 'all', id: null };
+  const raw = window.location.hash.startsWith('#gallery') ? window.location.hash.slice(8) : '';
+  if (!raw || raw === '/') return { category: 'stills', id: null };
+  const parts = raw.replace(/^\/+/, '').split('/').filter(Boolean);
+  let category = parts[0] ? decodeURIComponent(parts[0]) : 'stills';
+  if (category !== 'all' && !categoryCount.has(category)) category = 'all';
+  let id: string | null = parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : null;
+  if (id) {
+    const item = galleryById.get(id);
+    if (!item || !availableById.has(id)) id = null;
+    else if (category === 'all') category = item.category;
+    else if (item.category !== category) category = item.category;
+  }
+  return { category, id };
+}
+function writeHash(category: string, id: string | null) {
+  if (typeof window === 'undefined' || !window.location.hash.startsWith('#gallery')) return;
+  window.history.replaceState(null, '', '#gallery/' + encodeURIComponent(category) + (id ? '/' + encodeURIComponent(id) : ''));
+}
+
+export default function Gallery({ t, protect, progress }: { t: Translate; protect: boolean; progress: number }) {
+  const initial = readHash();
+  const [category, setCategory] = useState(initial.category);
+  const [openId, setOpenId] = useState<string | null>(initial.id);
+  const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(PAGE);
+  const [revealed, setRevealed] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const gated = protect && progress < 12 && !revealed;
+
+  useEffect(() => {
+    const sync = () => {
+      const spot = readHash();
+      setCategory(spot.category);
+      setOpenId(spot.id);
+      setQuery('');
+      setLimit(PAGE);
+    };
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+
+  useEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    if (!gated && openId && !node.open) node.showModal();
+    if ((gated || !openId) && node.open) node.close();
+  }, [gated, openId]);
+
+  const filtered = useMemo(() => {
+    const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const list = availableItems.filter(item => {
+      if (category !== 'all' && item.category !== category) return false;
+      if (!tokens.length) return true;
+      const cat = galleryCategories.find(entry => entry.id === item.category)?.label ?? '';
+      const hay = (item.title + ' ' + item.id + ' ' + item.category + ' ' + cat).toLowerCase();
+      return tokens.every(token => hay.includes(token));
+    });
+    return list;
+  }, [category, query]);
+  const shown = filtered.slice(0, limit);
+  const selected = openId ? galleryById.get(openId) ?? null : null;
+  const selectedIndex = selected ? filtered.findIndex(item => item.id === selected.id) : -1;
+
+  function categoryLabel(id: string | undefined) {
+    return galleryCategories.find(entry => entry.id === id)?.label ?? id ?? '';
+  }
+  function pickCategory(next: string) {
+    setCategory(next);
+    setQuery('');
+    setLimit(PAGE);
+    setOpenId(null);
+    writeHash(next, null);
+  }
+  function changeQuery(value: string) {
+    setQuery(value);
+    setLimit(PAGE);
+  }
+  function clearFilters() {
+    setQuery('');
+    setCategory('all');
+    setLimit(PAGE);
+    writeHash('all', null);
+  }
+  function openItem(item: GalleryItem) {
+    setOpenId(item.id);
+    writeHash(category, item.id);
+  }
+  function closeItem() {
+    dismiss(dialog.current,()=>{
+      setOpenId(null);
+      writeHash(category, null);
+    });
+  }
+  function stepItem(delta: number) {
+    if (!selected || selectedIndex < 0 || !filtered.length) return;
+    const next = filtered[(selectedIndex + delta + filtered.length) % filtered.length];
+    setOpenId(next.id);
+    writeHash(category, next.id);
+  }
+  function onDialogKey(event: ReactKeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    stepItem(event.key === 'ArrowLeft' ? -1 : 1);
+  }
+
+  // Space the hanging prints across the results so alternate takes don't repeat in a row.
+  const samples = Math.min(5, shown.length);
+  const highlights = Array.from({length:samples},(_,i)=>shown[Math.floor(i*shown.length/samples)]);
+  const masthead = (
+    <div className="salon-title">
+      <div>
+        <em>Illustrations</em>
+        <h1>{t('galleryTitle')}</h1>
+        <div className="salon-links">
+          <a href="#archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 8h18v13H3zM5 5h14M7 2h10M9 12h6"/></svg>{t('archive')}<span aria-hidden="true">↗</span></a>
+          <a href="#workshop">{t('workshop')} <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      {!gated && shown.length>0 && <div className="contact-strip">
+        {highlights.map(item=><button key={item.id} aria-label={item.title} aria-haspopup="dialog" onClick={()=>openItem(item)}>
+          <img alt="" src={photoUrl(item.thumb)}/>
+        </button>)}
+      </div>}
+    </div>
+  );
+
+  if (gated) {
+    return (
+      <div className="gallery-page gallery-page--guarded">
+        {masthead}
+        <div className="gallery-shield">
+          <p className="gallery-kicker"><span>{t('protect')}</span></p>
+          <h2>{t('galleryGuardTitle')}</h2>
+          <p>{t('galleryGuardBody')}</p>
+          <button type="button" onClick={() => setRevealed(true)}>{t('galleryGuardReveal')} <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="gallery-page">
+      {masthead}
+
+      <div className="gallery-toolbar">
+        <div className="gallery-search">
+          <i aria-hidden="true" />
+          <input type="search" value={query} onChange={event => changeQuery(event.target.value)} aria-label={t('gallerySearch')}
+            placeholder={t('gallerySearch')} autoComplete="off" spellCheck={false} />
+          {query && <button type="button" aria-label={t('clear')} onClick={() => changeQuery('')}>×</button>}
+        </div>
+        <p className="gallery-count" aria-live="polite"><b>{filtered.length}</b> / {availableItems.length}</p>
+      </div>
+
+      <div className="gallery-cats" role="group" aria-label={t('evidenceCategory')}>
+        <button type="button" aria-pressed={category === 'all'} onClick={() => pickCategory('all')}>
+          {t('any')}<sup>{availableItems.length}</sup>
+        </button>
+        {availableCategories.map(entry => <button type="button" key={entry.id} aria-pressed={category === entry.id}
+          onClick={() => pickCategory(entry.id)}>
+          {entry.label}<sup>{categoryCount.get(entry.id)}</sup>
+        </button>)}
+      </div>
+      {missingCount > 0 && <p className="gallery-missing">{missingCount} {t('galleryMissing')}</p>}
+
+      {filtered.length ? (
+        <>
+          <div className="gallery-masonry">
+            {shown.map((item, i) => <button type="button" key={item.id} className="gallery-card"
+              style={{ '--i': Math.min(i, 26) } as CSSProperties}
+              aria-haspopup="dialog" aria-label={item.title + ' · ' + categoryLabel(item.category)}
+              onClick={() => openItem(item)}>
+              <span className="gallery-frame" style={{ aspectRatio: String(Math.max(.64, Math.min(1.9, item.w / item.h))) }}>
+                <img src={photoUrl(item.thumb)} alt="" loading="lazy" decoding="async" />
+              </span>
+              <span className="gallery-copy">
+                <strong>{item.title}</strong>
+                <small>{categoryLabel(item.category)} · {item.w} × {item.h}</small>
+              </span>
+            </button>)}
+          </div>
+          {shown.length < filtered.length && <div className="gallery-loadmore">
+            <button type="button" onClick={() => setLimit(current => current + PAGE)}>
+              {t('galleryMore')} <span>{shown.length} / {filtered.length} ↓</span>
+            </button>
+          </div>}
+        </>
+      ) : (
+        <div className="gallery-empty">
+          <span aria-hidden="true">◇</span>
+          <p>{t('galleryEmpty')}</p>
+          <button type="button" onClick={clearFilters}>{t('clear')}</button>
+        </div>
+      )}
+
+      <dialog ref={dialog} className="gallery-dialog" aria-labelledby="gallery-open-title"
+        onCancel={event => { event.preventDefault(); closeItem(); }}
+        onClick={event => { if (event.target === event.currentTarget) closeItem(); }} onKeyDown={onDialogKey}>
+        {selected && <div className="gallery-viewer">
+          <div className="gallery-viewer-top">
+            <p className="gallery-overline">{categoryLabel(selected.category)} · {String(selectedIndex < 0 ? 0 : selectedIndex + 1).padStart(3, '0')} / {String(filtered.length).padStart(3, '0')}</p>
+            <button type="button" className="gallery-close" aria-label={t('close')} onClick={closeItem}>×</button>
+          </div>
+          <div className="gallery-viewer-stage">
+            <img key={selected.id} src={photoUrl(selected.file)} alt={selected.title} />
+            {selected.id==='Profile_Noah' && <NoahTide/>}
+          </div>
+          <div className="gallery-viewer-bar">
+            <div className="gallery-viewer-title">
+              <h2 id="gallery-open-title">{selected.title}</h2>
+              <p>{selected.id}</p>
+            </div>
+            <dl className="gallery-meta">
+              <div><dt>{t('galleryDimensions')}</dt><dd>{selected.w} × {selected.h}</dd></div>
+              {selected.original && <div><dt>{t('galleryOriginal')}</dt><dd>{selected.original}</dd></div>}
+            </dl>
+            <a className="gallery-download" href={photoUrl(selected.file)} download={selected.id + '.webp'}>{t('galleryDownload')} ↓</a>
+          </div>
+          <div className="gallery-viewer-nav">
+            <button type="button" onClick={() => stepItem(-1)}>← {t('prev')}</button>
+            <span>{t('gallery')} · {categoryLabel(selected.category)}</span>
+            <button type="button" onClick={() => stepItem(1)}>{t('next')} →</button>
+          </div>
+        </div>}
+      </dialog>
+    </div>
+  );
+}

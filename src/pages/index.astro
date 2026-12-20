@@ -14,6 +14,10 @@ import '../styles/secrets.css';
 import '../styles/collection.css';
 import '../styles/house.css';
 import '../styles/plates.css';
+import '../styles/chooser.css';
+import '../styles/interior.css';
+import '../styles/edition.css';
+import '../styles/rooms.css';
 ---
 <!doctype html>
 <html lang="zh-Hans">
@@ -23,7 +27,7 @@ import '../styles/plates.css';
     <meta name="theme-color" content="#110e13" />
     <meta name="robots" content="noindex" />
     <script is:inline>
-      if (/^#story(?:\/|$)/.test(location.hash)) document.documentElement.dataset.atlasEntry = 'true';
+      if (/^#(?:story|dialogue|cast|gallery|archive|audio|workshop|library|evidence|records|credits)(?:\/|$)/.test(location.hash)) document.documentElement.dataset.atlasEntry = 'true';
     </script>
     <style is:global>
       html[data-atlas-entry] astro-island[ssr] main[data-page="theatre"] { visibility:hidden; }

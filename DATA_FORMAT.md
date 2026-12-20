@@ -35,3 +35,18 @@ Wiki 來源記錄條目、作者或社群、URL、引用位置、授權、查閱
 新版入口為 `#story/act01/0101Adv05/timeline` 或 `#story/act01/0101Adv05/scroll`，閱讀定位例如 `#story/act01/0101Adv05/read/0101Adv05_Narrative011/scroll`。末段記錄返回方式。日常壞結局返回時用 choice 定位到選項前一句。舊版 act01.html 和 act02.html 以 #node- 加上節點 ID 轉址，仍受已完成章節限制。
 
 導讀短標題、第一章選圖及審判首句發言者放在 src/features/story 的 atlas.ts 與 captions.ts。僅供 UI 導覽，不回寫舊劇本或標註器。含 Common_Return 的 trialChoices 長度不等於可查的異議總數。0103Trial07_Choice008、0202Trial04_Choice004 缺少 resultRange，顯示選項並停用跳轉。
+
+## 個人圖書館 localStorage（Run 14）
+
+- 收藏仍只存在 `manosaba.theatre.v2` 的 `saved` 陣列（順序即顯示順序）；個人圖書館不複製這份清單，重用 theatre 的 choose／shift／toggle。防劇透按 progress 過濾與選景一致。
+- 筆記存 `manosaba.library.v1`：`{version:1, notes:[{id:string,title:string,body:string,target:string,createdAt:number,updatedAt:number}]}`。title ≤200、body ≤20000；空格略去；不是 array 或舊的裸 array 都能 normalize。重複或空白 id 由 client 重新產生。target 是活動的精選 scene id 或空字串。
+- 匯出備份：`{app:'manosaba-library', version:1, exportedAt:ISO, preferences:{locale,theme,mode,motion,protect,progress}, theatre:{group,selected,saved[],temporary}, audio:{voice,music,ambient,effects}|null, notes:{version:1,notes:[...]}}`。import 驗版本/shape，並 restore 對 preferences 與 Reel 做白名單與範圍重設；audio 0..1。匯入前把當前 `makeBackup()` 存到 `manosaba.library.recovery.v1`，套用才寫回 `manosaba.ui.v2`／`theatre.v2`／`audio.v1`／`library.v1`。bad JSON 不會改任何資料。
+- `theme`（舊站 localStorage）只作為 legacy theme hint，需使用者按「沿用旧站主题」才 import 到 ui 偏好。沒有把舊 ms_player_state 等未知 key 自動混入。
+
+## Trial Tagger 2 的本機工作區
+
+獨立標註器的 `trial-tagger.v2.json` 使用 `type = trial-tagger`、`version = 2`、`work`、`files`、`sources`。files 以劇本檔名去掉副檔名為鍵。各檔有 blocks、annotations、dialogueAnnotations、linkMerges、cues，載入原始劇本時另存 raw。sources 保留舊 JSON 原件。以原格式匯出時只更新原有標註，保留額外欄位。整份工作區可能包含遊戲文字，請勿直接公開。
+
+- 原始劇本、章節 JSON、舊標註與新工作區分別處理。章節 JSON 的台詞和選項分欄，編輯器先列台詞再列選項。保留選項在原文中的插入位置需提供原始劇本。
+- 舊版結果範圍包含首尾兩行，起止標籤可以相同。分支掛載鍵沿用 __ev_ 和 __wit_ 加上由零開始的序號。重複選項與衝突須回報。舊 TXT 僅傳遞可表示的舊標記，完整還原使用工作區。
+- 獨立匯出的 `trial-cues.v2.json` 含 schemaVersion 2、work 和 files。每個劇本按原始 blocks 的先後列出有演出資料的記錄，以 label 和從零起算的 blockIndex 雙重核對。此位置包含選項及提示，不能當成主站演出 cursor。附加欄位 background、still、voice、music、sound、spoiler、trigger、preview 為字串。觸發條件只供閱讀。已支援標註器匯入匯出，尚未自動寫入主站演出檔。

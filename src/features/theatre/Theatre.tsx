@@ -1,3 +1,4 @@
+import { dismiss } from '../../components/dismiss';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { TheatreState } from './useTheatre';
 import type { Translate } from '../../i18n/interface';
@@ -38,8 +39,10 @@ export default function Theatre({state,prefs,update,shelf,setShelf,t,animate}:Pr
     state.move(delta);
   }
   function close() {
-    setShelf('closed');
-    requestAnimationFrame(() => opener.current?.focus({preventScroll:true}));
+    dismiss(document.querySelector('.collection'),()=>{
+      setShelf('closed');
+      requestAnimationFrame(() => opener.current?.focus({preventScroll:true}));
+    },'0 36px');
   }
 
   const onKey = useEffectEvent((e:KeyboardEvent) => {

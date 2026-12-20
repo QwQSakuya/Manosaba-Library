@@ -1,0 +1,317 @@
+/* A moving edge masks page changes while leaving controls interactive. */
+.page-turn { display:none }
+@media (prefers-reduced-motion:no-preference) {
+  main[data-motion=on][data-mode=full] .page-turn {
+    display:block; position:fixed; inset:0; z-index:60; pointer-events:none;
+    background:linear-gradient(104deg,transparent 0 35%,var(--line) 39.9%,var(--brass) 40%,var(--paper) 40.1% 85%);
+    width:185vw; animation:turn-leaf .51s cubic-bezier(.25,.8,.29,1) both;
+  }
+  main[data-motion=on][data-mode=full] :is(.credits-front,.studio-inspector,.archive-imprint,.archive-results,
+    .personal-panel,.audio-sfx-grid,.audio-voices,.audio-tracks,.records-index,.gallery-viewer-stage img,
+    .evidence-photo img,.listening-room h1,.audio-mini,.salon-title,.cabinet-title,.private-title) {
+    animation:ink-up .54s var(--turn) backwards;
+  }
+  main[data-motion=on][data-mode=full] :is(.audio-mini,.listening-room h1,.gallery-viewer-stage img,.evidence-photo img) { animation-duration:.31s }
+}
+@keyframes turn-leaf {
+  0% { transform:translateX(-48%); opacity:.94 }
+  80% {opacity:.56}
+  100% { transform:translateX(28%); opacity:0; visibility:hidden }
+}
+@keyframes ink-up { from { opacity:0; transform:translateY(14px) } }
+main .archive-page .archive-search:focus-within { border-color:var(--brass) }
+main .archive-page .archive-search input:focus-visible { outline:none; box-shadow:none }
+main .wing-nav a { position:relative }
+main .wing-nav a:after { content:''; position:absolute; bottom:5px; left:0; right:0; height:1px; background:var(--brass); transform-origin:left; scale:0 1; transition:scale .36s var(--turn) }
+main .wing-nav a:is(:hover,:focus-visible,[aria-current=page]):after { scale:1 }
+main :is(.audio-tabs,.personal-tabs,.records-tabs,.audio-filterbar,.gallery-cats,.evidence-chapter-tabs) button { transition:color .26s,box-shadow .3s,translate .32s var(--turn) }
+@media (hover:hover) {
+  main :is(.audio-tabs,.personal-tabs,.records-tabs,.audio-filterbar,.gallery-cats,.evidence-chapter-tabs) button:hover { translate:0 -2px; color:var(--brass) }
+}
+
+/* Listening room */
+.listening-room,.private-title,.cabinet-title,.salon-title {
+  position:relative; isolation:isolate; display:flex; justify-content:space-between; align-items:center;
+  gap:6%; min-height:clamp(220px,30svh,410px); padding-block:30px;
+}
+main :is(.listening-room,.private-title,.cabinet-title,.salon-title,.world-title) h1 {
+  margin:10px 0 0; text-wrap:balance; font:500 clamp(36px,4.45vw,90px)/1.24 var(--serif); letter-spacing:.065em; overflow-wrap:anywhere
+}
+main :is(.listening-room,.private-title,.cabinet-title,.salon-title,.world-title) h1:lang(en) {
+  font:400 clamp(40px,5.1vw,96px)/1.05 var(--display); letter-spacing:-.06em
+}
+main :is(.listening-room,.private-title,.cabinet-title,.salon-title,.world-title) em {
+  display:flex; align-items:center; gap:16px; color:var(--brass); font:italic 400 clamp(22px,1.85vw,36px)/1.3 var(--display); letter-spacing:-.045em
+}
+main :is(.listening-room,.private-title,.cabinet-title,.salon-title,.world-title) em::before {
+  content:'';width:clamp(25px,3vw,64px); height:1px; background:currentColor
+}
+main :is(.listening-room,.private-title,.cabinet-title,.salon-title) p {
+  font:500 clamp(14px,1.06vw,19px)/1.9 var(--serif); color:var(--dim); max-width:35em; margin:1.1em 0 0; overflow-wrap:anywhere
+}
+.listening-room { overflow:hidden; padding-right:11%; min-height:clamp(250px,34svh,470px) }
+.listening-room>div { flex:1; min-width:0; max-width:56% }
+.listening-room::before,.private-title::before,.cabinet-title::before {
+  content:''; position:absolute; inset:0; z-index:-1;
+  background:var(--location) center 48% / cover; mask-image:linear-gradient(105deg,transparent 25%,#0001 37%,#000 72%)
+}
+.phonograph {
+  position:absolute; right:8%; top:50%; translate:0 -50%; width:min(29vw,46svh); aspect-ratio:1; border-radius:50%;
+  display:grid; place-items:center; isolation:isolate; background:#0f0a11; color:#fff4df;
+  box-shadow:0 16px 48px #08000ccc,0 0 0 1px #fff6,inset 0 0 0 3px #06060b
+}
+.phonograph i,.phonograph::before,.phonograph::after,.phonograph span { content:""; position:absolute; border-radius:inherit }
+.phonograph i { inset:2%; background:repeating-radial-gradient(#0f0c15 0 1px,#1f1b26 2px,#0a090e 3px); box-shadow:0 0 0 1px #e7d9ee52 }
+.phonograph::after { inset:0; background:repeating-conic-gradient(from 25deg,#08081822 1%,#c0c1ec2b 13%,#bbbbea55 15%,transparent 23%,#0005 30%,#ffc68d24 46%,transparent 50%); mix-blend-mode:screen }
+.phonograph span {
+  inset:29%; background:linear-gradient(#16112133,#140e1d88),var(--location) 56% 55% / cover;
+  box-shadow:0 0 0 2px #f2cda7,0 0 0 7px #090610,0 0 0 8px #f3d2be66,0 0 0 15px #0c0a12;
+  animation:revolve 12s linear infinite paused
+}
+@keyframes revolve { to { rotate:360deg } }
+main[data-motion=on][data-mode=full] .listening-room[data-playing=true] .phonograph span { animation-play-state:running }
+.phonograph svg { width:16%; border:1px solid #ffefd0aa; border-radius:50%; background:#110b18b3; z-index:2; transition:scale .4s var(--turn),background .3s }
+.phonograph:hover svg { scale:1.12; background:#130e19 }
+main .audio-mini { border:none; border-top:1px solid var(--brass); padding:14px 24px; gap:22px }
+main .audio-mini-progress input {
+  appearance:none; display:block; width:100%; height:24px; margin:0; cursor:pointer;
+  background:linear-gradient(to right,var(--brass) var(--pct),var(--line) var(--pct)) center / 100% 2px no-repeat
+}
+.audio-mini-progress input::-webkit-slider-thumb { appearance:none; width:10px; height:10px; background:var(--brass); rotate:45deg }
+.audio-mini-progress input::-moz-range-thumb { border:0; width:10px; height:10px; background:var(--brass); border-radius:0; rotate:45deg }
+main .audio-mini-progress small { font:500 12px var(--ui); margin:0; color:var(--dim) }
+main .audio-track:hover,main .audio-voice:hover { background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--brass) 11%,transparent),transparent) }
+main .audio-track,main .audio-voice { min-height:72px }
+/* The hanging prints spread apart to show the current selection. */
+.salon-title { min-height:clamp(205px,28svh,360px); padding:3svh 0; gap:4% }
+.salon-title>div:first-child { flex:1; min-width:0 }
+.salon-title a { display:inline-flex; align-items:center; gap:22px; margin-top:1em; font:500 16px var(--serif); color:var(--brass); padding:5px 0 }
+.salon-title a span { transition:translate .32s var(--turn) }
+.salon-title a:hover span { translate:7px }
+.contact-strip { display:flex; width:57%; height:clamp(164px,23svh,300px); gap:5px; justify-content:flex-end }
+.contact-strip button { position:relative; min-width:0; height:100%; flex:1; overflow:hidden; transition:flex .68s var(--turn) }
+.contact-strip button:nth-child(3) { flex:2.7 }
+.contact-strip:has(:is(:hover,:focus-visible)) button:not(:is(:hover,:focus-visible)) { flex:1 }
+.contact-strip button:is(:hover,:focus-visible) { flex:4 }
+.contact-strip img { display:block; position:absolute; inset:0; height:100%; width:100%; object-fit:cover; transition:scale .68s var(--turn) }
+.contact-strip button:is(:hover,:focus-visible) img { scale:1.06 }
+main .gallery-masonry { column-count:4; column-gap:clamp(14px,1.7vw,40px); margin-top:2.2vw }
+main .gallery-card { margin-bottom:clamp(22px,2.2vw,48px) }
+main .gallery-frame { box-shadow:none }
+main .gallery-frame:after { box-shadow:none }
+main .gallery-copy { padding:12px 0 0 }
+main .gallery-copy strong { font-size:clamp(15px,1.18vw,22px); font-variant-numeric:lining-nums }
+main .gallery-copy small,main .evidence-card-copy small { font-size:12px; margin-top:6px; color:var(--dim) }
+main .gallery-viewer .gallery-viewer-stage { overflow:hidden }
+main .gallery-viewer .gallery-viewer-stage img { object-fit:contain }
+
+/* Cabinet */
+.cabinet-title { min-height:clamp(220px,28svh,390px) }
+.cabinet-title::before { opacity:.58; mask-image:linear-gradient(90deg,transparent 30%,#000 85%) }
+.cabinet-title>div:first-child { width:46% }
+.exhibit-tray { width:44%; display:flex; justify-content:center; align-items:center; padding-right:6% }
+.exhibit-tray button {
+  position:relative; aspect-ratio:1; width:38%; max-width:20svh; flex:none;
+  background:radial-gradient(#3f3432,#191319); box-shadow:0 12px 24px #07070fa3,inset 0 0 0 1px #ffedd870;
+  outline:1px solid #ffedd833; outline-offset:-6px; rotate:-10deg; transition:rotate .5s var(--turn),translate .52s var(--turn),scale .54s var(--turn)
+}
+.exhibit-tray button+button { margin-left:-6%; rotate:4deg }
+.exhibit-tray button:nth-child(3) { rotate:14deg; translate:0 6% }
+.exhibit-tray button:is(:hover,:focus-visible) { z-index:2; rotate:0deg; scale:1.1; translate:0 -6% }
+.exhibit-tray img { width:100%; height:100%; padding:11%; object-fit:contain }
+main .evidence-grid { gap:clamp(25px,3vw,55px) clamp(15px,1.9vw,30px); margin-top:25px }
+main .evidence-chapter-tabs { gap:8px 20px }
+main .evidence-chapter-tabs button { border:none; padding:8px 0; font-size:14px }
+main .evidence-chapter-tabs button[aria-pressed=true] { color:var(--brass); background:none; box-shadow:0 1px var(--brass) }
+main .evidence-card .evidence-print {
+  border:none; background:radial-gradient(ellipse at 50% 32%,color-mix(in srgb,var(--brass) 15%,transparent),transparent 85%);
+  box-shadow:0 1px 0 var(--line)
+}
+main .evidence-print img { padding:15% 10% 7%; filter:drop-shadow(0 9px 6px #0005) }
+main .evidence-print-code { background:none; color:var(--brass); padding:2px; font-size:11px }
+main .evidence-print::after { inset:auto 0 0; height:1px; scale:0 1; background:var(--brass); mix-blend-mode:normal; transition:scale .4s var(--turn) }
+main .evidence-card:hover .evidence-print::after { scale:1 }
+main .evidence-card-copy strong { font-size:clamp(16px,1.23vw,22px) }
+main dialog.evidence-dialog { --dred:#76502c; --dpaper:#f4ecde; border:0 }
+main .evidence-file .evidence-overline,main .evidence-related h3 { font-size:12px }
+
+/* World and regulations */
+.world-title { display:flex; align-items:center; flex-wrap:wrap; column-gap:3vw; padding-block:3svh }
+main .world-title h1 { font-size:clamp(28px,2.6vw,52px); margin:0 }
+main .records-page:not(.records-page--guarded) { display:grid; grid-template-columns:1fr auto; align-content:start; align-items:center }
+main .records-page .records-bar { margin:0; border:0; justify-content:flex-end }
+main .records-page .records-layout { grid-column:1/-1; margin-top:0 }
+main .records-page .record-entry { padding-top:0; border:0 }
+main .record-head { position:relative; isolation:isolate; max-width:none; padding:3svh 0; min-height:clamp(200px,29svh,400px); display:flex; flex-direction:column; justify-content:center; align-items:flex-start }
+.record-head::before { content:''; position:absolute; inset:0; background:var(--location) center 52%/cover; mask-image:linear-gradient(102deg,transparent 14%,#0001 24%,#000 80%); z-index:-1 }
+.record-entry--rule .record-head::before { background-image:url('../../assets/cg/background/Background_013_001.webp') }
+main .record-head .record-meta { font-size:13px; gap:12px; align-items:center; letter-spacing:.06em }
+main .record-head .record-meta:after { content:''; width:56px; height:1px; background:var(--line) }
+main .record-head .record-aliases { margin-top:10px }
+main .record-head .record-label { font-size:12px; color:var(--dim) }
+main .record-head :is(h2,.record-aliases,.record-people) { max-width:60% }
+main .records-group button { transition:color .28s, padding-left .32s var(--turn) }
+main .records-group button:hover { padding-left:1em }
+main .records-index-head small,main .records-group h3 { font-size:12px }
+main :is(.records-page--guarded,.gallery-page--guarded) { isolation:isolate; position:relative; display:flex; flex-direction:column; justify-content:center; padding-bottom:8svh }
+main :is(.records-page--guarded,.gallery-page--guarded)::before {
+  content:''; position:absolute; z-index:-1; inset:0; background:var(--location) center/cover;
+  mask-image:linear-gradient(110deg,#0001 20%,#0002 50%,black 88%)
+}
+main :is(.records-page--guarded,.gallery-page--guarded) :is(.world-title,.salon-title) { padding-block:0; min-height:0; display:block }
+main .records-page--guarded .world-title h1 { margin:10px 0 0; font-size:clamp(40px,4.45vw,86px) }
+main :is(.records-shield,.gallery-shield) { border-top:1px solid var(--line); max-width:min(43vw,680px); margin-top:4svh; padding-block:1svh }
+main :is(.records-shield,.gallery-shield) h2 { font-size:clamp(23px,2vw,42px) }
+main :is(.records-shield,.gallery-shield)>button { display:flex; align-items:center; gap:20px; background:none; color:var(--brass); border:0; border-bottom:1px solid; padding:10px 0; font:500 17px var(--serif) }
+main :is(.records-shield,.gallery-shield)>button span { transition:translate .35s var(--turn) }
+main :is(.records-shield,.gallery-shield)>button:hover span { translate:6px }
+
+/* Bookmarks */
+.private-title { display:block; min-height:auto; padding:clamp(32px,5svh,80px) 0 }
+.private-title::before { inset:0 0 0 15%; background-position:center 56% }
+main .private-title p { max-width:48% }
+main .personal-facts { margin-top:0; padding-block:18px; border-bottom:none }
+main .personal-facts strong { font:400 clamp(26px,2.5vw,48px) var(--display); font-variant-numeric:lining-nums }
+main .personal-facts :is(small,p) { font-size:13px; color:var(--dim) }
+main .personal-panel:has(.personal-empty) .personal-panel-head { display:none }
+main .personal-empty { padding:5svh 0; border:0 }
+main .personal-empty .blank-album { margin-top:1svh; margin-bottom:2svh; border:0; display:flex; justify-content:center; width:min(530px,90%); padding:0 }
+.blank-album img { width:40%; aspect-ratio:1.65; object-fit:cover; rotate:-12deg; box-shadow:0 4px 32px #0005; border:3px solid #e4d5c4; transition:rotate .6s var(--turn),translate .6s var(--turn) }
+.blank-album img+img { margin-left:-10%; rotate:0deg; translate:0 -6%; z-index:1 }
+.blank-album img:last-child { rotate:12deg; z-index:0; translate:0 0 }
+.blank-album:hover img:first-child { rotate:-16deg; translate:-12% 0 }
+.blank-album:hover img:last-child { rotate:16deg; translate:12% 0 }
+main .personal-empty :is(button:not(.blank-album),a) { font-size:16px; padding-block:10px }
+@media(max-width:1100px) {
+  main .gallery-masonry { column-count:3 }
+  .phonograph { width:min(35vw,45svh); right:5% }
+}
+@media(max-width:900px) {
+  main .records-page:not(.records-page--guarded) { display:block }
+  main .records-page .records-bar { justify-content:flex-start; margin-bottom:16px }
+  main .records-index { max-height:min(32svh,300px); overflow:auto; scrollbar-width:thin }
+  main .records-group { margin-bottom:12px }
+  main .records-index-head { display:none }
+  main .records-group ul { display:flex; flex-wrap:wrap; gap:2px 8px }
+  main .records-group li button { padding:7px; font-size:15px }
+  .world-title { padding-bottom:8px }
+  .cabinet-title>div:first-child { width:50% }
+  .private-title::before { inset:0 }
+  .listening-room { padding-right:0 }
+  .exhibit-tray { padding-right:3% }
+  main .private-title p { max-width:54% }
+}
+@media(max-width:700px) {
+  main :is(.listening-room,.private-title,.cabinet-title,.salon-title,.world-title) h1,
+  main :is(.listening-room,.private-title,.cabinet-title,.salon-title,.world-title) h1:lang(en) {
+    font-size:clamp(28px,7.5vw,39px); letter-spacing:.015em
+  }
+  main :is(.listening-room,.private-title,.cabinet-title,.salon-title,.world-title) em { font-size:20px; gap:10px }
+  main :is(.listening-room,.private-title,.cabinet-title,.salon-title) p { line-height:1.68; font-size:13px }
+  .listening-room,.cabinet-title,.salon-title,.private-title { min-height:0; padding:22px 0 }
+  .listening-room::before,.cabinet-title::before,.private-title::before { mask-image:linear-gradient(100deg,transparent 32%,#0003 55%,#000 100%) }
+  .phonograph { width:36vw; right:1%; box-shadow:0 6px 16px #0007 }
+  .phonograph svg { width:30% }
+  .phonograph span { inset:28% }
+  main .audio-mini { padding:11px; gap:12px }
+  main .audio-mini-copy { max-width:36% }
+  main .audio-mini-progress small { font-size:11px }
+  main .audio-mini .audio-disc { display:none }
+  .salon-title { flex-wrap:wrap; padding-bottom:0 }
+  .salon-title>div:first-child { flex:1 0 100%; display:grid; grid-template-columns:1fr auto; align-items:center }
+  .salon-title em { grid-column:1/-1 }
+  .salon-title a { font-size:14px; gap:8px }
+  .contact-strip { width:100%; height:32vw; margin-top:18px; gap:3px }
+  main .gallery-masonry { column-count:2; margin-top:22px }
+  main .gallery-copy strong { font-size:14px }
+  main .gallery-copy small,main .evidence-card-copy small { font-size:11px }
+  main .evidence-chapter-tabs { gap:6px 16px }
+  main .evidence-chapter-tabs button { font-size:13px }
+  .cabinet-title>div:first-child { width:55% }
+  .exhibit-tray { width:39%; flex:none }
+  .exhibit-tray button { width:68% }
+  .exhibit-tray button+button { margin-left:-28% }
+  .exhibit-tray button:nth-child(3) { display:none }
+  main .record-head :is(h2,.record-aliases,.record-people) { max-width:85% }
+  .record-head::before { mask-image:linear-gradient(90deg,transparent,#0003 50%,#000 110%) }
+  main .record-head h2 { font-size:clamp(28px,8vw,40px) }
+  main .record-head { min-height:160px }
+  main :is(.records-page--guarded,.gallery-page--guarded)::before { mask-image:linear-gradient(#000a,#0001 48%) }
+  main :is(.records-shield,.gallery-shield) { max-width:100%; margin-top:2svh }
+  .private-title::before { opacity:.7 }
+  main .personal-facts { gap:8px 22px }
+  main .personal-facts>div { gap:6px }
+  main .personal-facts>p { margin-left:0 }
+  main .personal-facts :is(small,p) { font-size:12px }
+  main .personal-tabs button { padding-inline:8px }
+}
+@media(max-width:380px) {
+  main .personal-tabs button[role=tab] { font-size:15px }
+  main .personal-tabs sup { margin-left:2px }
+}
+main[data-mode=fast] :is(.record-entry,.audio-disc,.evidence-card,.gallery-card,.evidence-dialog[open],.gallery-dialog[open]) { animation:none }
+@media(prefers-reduced-motion:reduce) {
+  main .phonograph span,main .record-entry,main .evidence-card,main .gallery-card { animation:none!important }
+}
+/* Notes and local transfers */
+.personal-empty svg { color:var(--brass); margin-top:12px }
+main .personal-panel-head { gap:18px }
+main .personal-note-form { border:0; max-width:840px; margin:30px auto; padding:clamp(18px,3vw,56px); background:linear-gradient(160deg,color-mix(in srgb,var(--brass) 9%,transparent),transparent) }
+main .personal-note-form .personal-form-head { font:500 23px var(--serif); margin-bottom:24px }
+main .personal-note-form label>span { color:var(--brass); font-size:13px }
+main .personal-note-form :is(input[type=text],textarea,select) { border:0; padding:5px 0; border-bottom:1px solid var(--line); background-color:transparent; font-size:17px; margin-bottom:12px }
+main .personal-note-form input[type=text] { font-size:23px }
+main .personal-note-form textarea { line-height:2.1; background:repeating-linear-gradient(transparent 0 calc(2.1em - 1px),var(--line) calc(2.1em - 1px) 2.1em) 0 5px; border:none }
+main .personal-note-form :is(input,textarea,select):focus-visible { outline:none; border-color:var(--brass); box-shadow:0 1px var(--brass) }
+main .personal-backup-grid { gap:clamp(18px,4vw,80px) }
+main .personal-backup-card { border:none; border-top:1px solid var(--line); padding:25px 0 1em 4.5em }
+main .personal-backup-no { position:absolute; left:0; top:25px; font:italic 36px/1 var(--display) }
+main .personal-backup-card h3 { margin-top:0 }
+main .personal-backup-card p { color:var(--dim); font-size:15px; margin-bottom:10px }
+main .personal-upload { padding:11px 0; background:none; color:var(--accent); font:500 16px var(--serif); border:0; border-bottom:1px solid currentColor }
+main .personal-upload:hover { color:var(--ink); background:none }
+main .personal-note-top :is(time,button) { font-size:13px }
+main .personal-backup-card :is(button,label) { transition:translate .3s var(--turn),color .3s }
+main .personal-backup-card :is(button,label):hover { translate:5px }
+main[data-motion=on][data-mode=full] .personal-note-form { animation:ink-up .45s var(--turn) }
+@media(max-width:650px) {
+  main .personal-backup-card { padding-left:3.3em }
+  main .personal-backup-no { font-size:28px }
+  main .personal-backup-card h3 { font-size:21px }
+}
+/* Exit motion keeps the actual content and native focus trap in place. */
+[data-leaving] { pointer-events:none; }
+dialog[data-leaving]::backdrop { animation:clear-veil .225s ease both; }
+@keyframes clear-veil {to{opacity:0}}
+main[data-motion=on][data-mode=full] :is(.dossier-page,.face-options,.book-body,.leaf) {
+  animation:ink-up .38s var(--turn) backwards;
+}
+main[data-motion=on][data-mode=full] details::details-content {
+  overflow:clip; transition:opacity .23s,content-visibility .23s allow-discrete;
+}
+main[data-motion=on][data-mode=full] details:not([open])::details-content { opacity:0; }
+main .book-tools details::details-content {overflow:visible!important}
+main .silk {flex:none; filter:drop-shadow(0 4px 10px color-mix(in srgb,currentColor 22%,transparent))}
+main .progress-select .angle {width:11px}
+.salon-links { display:flex; flex-wrap:wrap; gap:8px clamp(24px,3vw,46px); margin-top:18px; }
+.salon-title .salon-links a { margin:0; gap:10px; min-height:44px; letter-spacing:.06em; }
+.salon-links svg {width:21px; height:21px;}
+.salon-links a:first-child {color:var(--ink)}
+.salon-links a span {color:var(--brass)}
+.salon-title .salon-links a:hover span {translate:4px -4px}
+@media(max-width:760px){
+ .salon-links {grid-column:1/-1;margin-top:8px}
+ .salon-title .salon-links a {gap:6px}
+ main .progress-select .silk {width:22px;height:30px}
+}
+main[data-motion=on][data-mode=full] :is(.theatre:has(.collection[data-leaving]) .shelf-scrim,.replay-stage:has(.replay-controls[data-leaving]) .control-shade) {
+  animation:clear-veil .225s ease both;
+}
+main[data-motion=on][data-mode=full] .collection[data-grid=true] .contact-sheet {animation:ink-up .38s var(--turn)}
+main[data-motion=on][data-mode=full] .collection[data-grid=false] .contact-sheet {animation:sheet-return .32s var(--turn)}
+@keyframes sheet-return {from{opacity:.1;transform:translateY(-9px)}}
+main[data-motion=on][data-mode=full] :is(.personal-preview,.source-line,.dossier-reveal,.plate-card) {animation:ink-up .34s var(--turn) backwards}
+@media(max-width:365px) {
+  main[data-page=story]:has(.cartography) .moth.first {left:41%;bottom:3.3svh;scale:.66;}
+  main[data-page=story] .map-title input {font-size:12px;}
+}

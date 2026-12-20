@@ -15,3 +15,7 @@ GitHub Pages 子路徑建置可在 PowerShell 設定 $env:SITE_BASE = '/Manosaba
 3. 在 beta.manosaba-library.com 驗收，使用獨立部署位置。檢查主站、cn 副站、GitHub Pages 的 /Manosaba-Library/ 子路徑、跨來源圖片及音訊。預覽、主域、備援的瀏覽器儲存各自獨立。
 4. 保持 act01.html 和 act02.html 的 #node-<id>，gallery.html#workshop、workshop.html、?open=<ID>&wakeup=1、player.html?id=<ID> 等舊入口可達。測試 BroadcastChannel 的 ms_player 訊息以及舊版偏好和播放狀態。
 5. 正式切換前驗證全部舊入口、清除正式頁的 noindex、核對 R2 路徑及快取。記錄版本與切換時間。若關鍵功能故障，將入口切回已驗證的舊發布版本，保留新版本及原始資料供排查。
+
+## 立繪工坊素材
+
+新版工坊以網站基底下的 chara/ 讀取 index.json、角色清單和圖層。本機建置前請將已有的 R2 web/chara/ 鏡像放入 public/chara/，或在發布環境將 chara/ 對應到同一素材目錄。此鏡像不隨 Git 分發。

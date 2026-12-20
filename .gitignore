@@ -56,3 +56,6 @@ SAAS_ANIMATION_PLAN.md
 .env
 .env.*
 !.env.example
+
+# Local mirror of the workshop's R2 assets
+/public/chara/

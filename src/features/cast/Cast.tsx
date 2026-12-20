@@ -1,4 +1,5 @@
-import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type Ref } from 'react';
+import { NoahTide } from '../secrets/NoahTide';
+import { memo, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type Ref } from 'react';
 import type { Locale, Translate } from '../../i18n/interface';
 import { people } from './people';
 import { mountFan } from './fan';
@@ -7,10 +8,10 @@ const roman = 'I II III IV V VI VII VIII IX X XI XII XIII'.split(' ');
 const rays = Array.from({ length: 36 }, (_, i) =>
   <path key={i} transform={'rotate(' + i * 10 + ' 144 162)'} d="M144 16L142 32 144 48 146 32Z" />);
 
-export function Portrait({ index }: { index: number }) {
+export const Portrait = memo(function Portrait({ index }: { index: number }) {
   const person = people[index];
   return (
-    <span className="print" style={{ '--color': person.color } as CSSProperties}>
+    <span className="print" data-portrait={person.id} style={{ '--color': person.color } as CSSProperties}>
       <svg className="halo" viewBox="0 0 288 420" aria-hidden="true">
         <circle cx="144" cy="162" r="119" />
         <circle cx="144" cy="162" r="125" />
@@ -32,7 +33,7 @@ export function Portrait({ index }: { index: number }) {
       <span className="gloss" />
     </span>
   );
-}
+});
 
 export type FanHandle = Pick<ReturnType<typeof mountFan>, 'choose'>;
 
@@ -78,11 +79,12 @@ export default function Cast({ ref, index, select, t, locale, allowRed, allowWin
           </button>
         ))}
       </div>
+      {people[index].id==='Noah' && <NoahTide fan/>}
       <div className="signature">
         <button aria-label={t('prev')} onClick={() => fan.current?.step(-1)}>⟵</button>
         <button className="open" onClick={open}>
           <strong key={index} aria-live="polite">{people[index].name[locale]}</strong>
-          <small>{t('open')}　↗</small>
+          <small><i aria-hidden="true"/>{t('open')}<i aria-hidden="true"/></small>
         </button>
         <button aria-label={t('next')} onClick={() => fan.current?.step(1)}>⟶</button>
       </div>

@@ -1,0 +1,128 @@
+/* Story controls share a single typographic scale across the map and transcript. */
+main[data-page=story] button.volumes {
+  display:flex; align-items:center; justify-content:center; gap:14px; color:var(--ink);
+  font:550 16px/1 var(--serif); letter-spacing:.08em;
+}
+.volumes .act-number { font:italic 500 23px/1.1 var(--display); letter-spacing:-.035em; }
+.volumes .chapter-number { font-variant-numeric:tabular-nums; border-inline:1px solid var(--line); padding:2px 16px; }
+.volumes .act-number,.volumes .angle { color:var(--brass); }
+main[data-page=story] button.volumes:is(:hover,:focus-visible) {color:var(--brass);text-decoration:none;}
+.atlas .book-back,.atlas .scene-play,.atlas .map-actions .open-scene,.atlas .play-entry,.atlas .to-fork {
+  display:inline-flex; align-items:center; justify-content:center; gap:12px; min-height:44px; white-space:nowrap;
+  color:var(--ink); font:500 clamp(15px,1.15vw,19px)/1.35 var(--serif); letter-spacing:.11em;
+  transition:color .24s;
+}
+.cartography .map-actions { gap:clamp(20px,2.8vw,56px); }
+.map-actions strong {
+  position:relative; color:var(--dim); padding-right:clamp(24px,3.3vw,76px);
+  font:500 clamp(15px,1.18vw,21px)/1.4 var(--serif); letter-spacing:.12em;
+  animation:scene-type .4s var(--turn);
+}
+.map-actions strong::after {content:'';position:absolute;right:0;top:50%;width:2vw;height:1px;background:var(--line);}
+@keyframes scene-type { from { opacity:.35; translate:0 4px; } }
+.scene-links {position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.scene-links::before,.scene-links::after {
+  content:'';height:1px;position:absolute;bottom:1px;left:0;right:0;background:var(--line);
+}
+.scene-links::after {
+  width:calc(50% - 5px); background:var(--brass);
+  transition:transform .52s var(--turn);
+}
+.scene-links:has(.scene-play:is(:hover,:focus-visible))::after {transform:translateX(calc(100% + 10px))}
+.atlas .scene-links>button {padding:0 12px;border:none;}
+.atlas .scene-links .open-scene,.reading .book-tools .play-entry {color:var(--brass)}
+.atlas .scene-links:has(.scene-play:is(:hover,:focus-visible)) .open-scene {color:var(--ink)}
+.atlas .book-back { top:calc(var(--head) + 12px); color:#fff7e6; text-shadow:0 1px 5px #07030d; }
+.atlas .book-back svg { filter:drop-shadow(0 1px 4px #080415);transition:transform .48s var(--turn); }
+.atlas .book-back:hover svg {transform:translateX(-7px)}
+.book-cover::after {content:'';position:absolute;inset:0 0 auto;height:155px;pointer-events:none;background:radial-gradient(ellipse at left top,#0f0914ac,transparent 68%);}
+.reading .book-tools {
+  border:0; gap:clamp(10px,1.5vw,32px); font:550 15px/1.4 var(--serif);
+  background:linear-gradient(to right,transparent,var(--line) 14% 90%,transparent) bottom/100% 1px no-repeat;
+}
+.book-tools .script-switch {
+  display:grid; grid-template-columns:repeat(2,1fr); position:relative; isolation:isolate;
+  color:var(--dim); align-items:center; min-width:max-content;
+}
+.script-switch button { position:relative; padding:0 10px; min-height:44px; transition:color .32s; }
+.script-switch::before,.script-switch::after {
+  content:''; position:absolute; pointer-events:none; bottom:1px; width:50%; height:1px;
+  background:linear-gradient(90deg,transparent,var(--brass),transparent);
+  transition:translate .52s var(--turn);
+}
+.script-switch::after { bottom:-1px; width:5px; height:5px; rotate:45deg; left:calc(25% - 2.5px); background:var(--brass); }
+.script-switch[data-jp=true]::before { translate:100% 0; }
+.script-switch[data-jp=true]::after { left:calc(75% - 2.5px); }
+.script-switch::after {transition:left .52s var(--turn),translate .52s var(--turn)}
+.book-tools .to-fork {color:var(--dim)}
+.reading .book-tools .play-entry::before {
+  content:'';border:5px solid transparent;border-left:8px solid currentColor;border-right:none;
+  transition:translate .38s var(--turn);
+}
+.book-tools .play-entry:hover::before {translate:3px}
+
+.reading .book-tools .play-entry { margin-left:auto; padding:0; gap:8px; }
+.reading .book-tools .line-picker { margin-left:0; gap:9px; flex:none; }
+.line-count { font:500 13px/1 var(--ui); font-variant-numeric:tabular-nums; color:var(--dim); }
+.line-count b { font:italic 500 24px/1 var(--display); color:var(--ink); }
+.line-count i { margin:0 6px; opacity:.58; }
+.line-picker:hover .line-count b { color:var(--brass); }
+.book-tools details>div {white-space:normal;z-index:5;max-width:100%;box-shadow:0 16px 40px #0005;}
+.book-tools details summary { color:var(--brass); }
+.book-tools details summary::after {
+  content:'';display:inline-block;vertical-align:.23em;width:6px;height:6px;
+  border:solid currentColor;border-width:0 1px 1px 0;rotate:45deg;
+  margin-left:8px;transition:rotate .35s var(--turn);
+}
+.book-tools details[open] summary::after {rotate:225deg;vertical-align:0}
+
+.book-tools:has(details){ gap:min(1vw,18px); font-size:14px; }
+@media(min-width:761px) and (max-width:1230px) {
+  .book-tools:has(details) .script-switch button { padding-inline:4px; }
+  .book-tools:has(details) .play-entry { font-size:0; gap:0; min-width:30px; }
+  .book-tools:has(details) .line-count { font-size:0; }
+  .book-tools:has(details) .line-count i { margin:0; }
+  .book-tools:has(details) .line-picker { gap:4px; }
+}
+@media(max-width:1020px) and (min-width:761px) {
+  .reading .book-body {left:42%;right:3%}
+  .reading .book-cover {right:58%}
+  .reading .book-cover h1 {font-size:7vw}
+}
+@media(max-width:760px) {
+  main[data-page=story] button.volumes { left:20%; gap:7px; font-size:14px; }
+  .volumes .act-number { font-size:18px; }
+  .volumes .chapter-number { padding:2px 8px; }
+
+  .cartography .map-actions {gap:14px}
+  .atlas .book-back,.atlas .scene-play,.atlas .map-actions .open-scene,.atlas .play-entry,.atlas .to-fork {font-size:14px;gap:6px;letter-spacing:0}
+  .atlas .book-back { top:var(--head); left:5% }
+  .atlas .book-back svg { width:40px }
+  .reading .book-tools {gap:1.6vw; font-size:14px}
+  .script-switch button { padding-inline:5px; }
+  .atlas .scene-links>button {padding:0 5px}
+  .reading .book-tools:has(details) .play-entry { font-size:0;gap:0;min-width:30px }
+  .reading .book-tools:has(details) .line-count { font-size:0 }
+  .reading .book-tools:has(details) .line-count i { margin:0 }
+  .line-count b {font-size:19px}
+  .book-cover::after {height:65px}
+}
+@media(max-width:420px) {
+  .reading .book-tools {font-size:13px;}
+  .reading .book-tools .play-entry {font-size:0; gap:0;min-width:36px}
+  .reading .book-tools .line-picker {gap:4px}
+  .volumes .chapter-phase {display:none}
+  .volumes .chapter-number {border-right:none;padding-right:0;}
+  .axis-position input {width:11vw}
+}
+@media(max-width:360px) {
+  .atlas .scene-links>button {padding:0 2px;font-size:13px}
+  .book-tools .script-switch button {padding-inline:3px;}
+  .book-tools .line-count {font-size:0}
+  .book-tools .line-count i {margin:0}
+  .reading .book-tools:has(details) {font-size:12px}
+}
+@media(max-height:540px) {
+  .reading .book-tools {gap:10px}
+  .atlas .book-back {top:var(--head);left:2%}
+}

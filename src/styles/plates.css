@@ -117,89 +117,6 @@ dialog :is(a,button) { transition:color .2s; }
 .references h3::after { content:''; flex:1; height:1px; background:var(--line); }
 .references a { display:flex; align-items:center; gap:8px; font:500 clamp(14px,1.06vw,20px)/1.4 var(--ui); min-height:40px; }
 .references a span { font-size:13px; opacity:.55; }
-/* The active mark, toggle and chapter control share one ink colour. */
-.preferences { display:grid; row-gap:clamp(10px,2.25svh,30px); }
-.preferences :is(.choice,.switch,.progress-select) {
-  display:flex; align-items:center; min-height:50px; width:100%; gap:clamp(14px,1.8vw,36px);
-  font:520 clamp(16px,1.23vw,24px) var(--serif); letter-spacing:.06em;
-}
-.preferences .language { flex-wrap:wrap; gap:5px 1.3vw; padding-bottom:2.1svh; border-bottom:1px solid var(--line); }
-.preferences .language span { flex-basis:100%; }
-.preferences .choice:not(.language) span,.preferences .switch span { margin-right:auto; }
-.choice button {
-  display:inline-flex; align-items:center; position:relative; gap:8px; min-height:43px;
-  font:500 clamp(14px,1.04vw,21px) var(--ui); color:var(--dim);
-}
-.choice button[aria-pressed=true] { color:var(--brass); }
-.choice button::after { content:''; position:absolute; inset:auto 0 2px; height:1px; background:currentColor; transform:scaleX(0); transition:transform .34s var(--turn); }
-.choice button[aria-pressed=true]::after { transform:scaleX(1); }
-.choice i { position:relative; width:17px; height:17px; border-radius:50%; background:currentColor; }
-.choice .dark { mask-image:radial-gradient(circle at 75% 26%,transparent 47%,black 50%); }
-.choice .light { background:radial-gradient(circle,currentColor 37%,transparent 42%),repeating-conic-gradient(currentColor 0deg 8deg,transparent 10deg 45deg); }
-.switch:disabled { opacity:.6; cursor:default; }
-.switch i {
-  position:relative; width:48px; height:26px; border-radius:20px; color:var(--dim);
-  box-shadow:inset 0 0 0 1px var(--line); transition:background .32s;
-}
-.switch i::before {
-  content:''; position:absolute; top:5px; left:5px; width:16px; height:16px; border-radius:50%; background:currentColor;
-  transition:transform .38s var(--turn),color .3s;
-}
-.switch[aria-checked=true] i { color:var(--page); background:var(--brass); }
-.switch[aria-checked=true] i::before { transform:translateX(22px); }
-.preferences p,.results p { margin:0; color:var(--dim); font:450 14px/1.85 var(--ui); }
-.preferences .progress-select { justify-content:space-between; }
-main .progress-select select,main .book-tools select {
-  font:550 14px var(--ui); cursor:pointer; border:none; border-bottom:1px solid var(--line); border-radius:0;
-  color:var(--accent); background:transparent; padding:9px 3px;
-}
-main select option,main optgroup { background:var(--paper); color:var(--ink); }
-@supports (appearance:base-select) {
-  main select,main select::picker(select) { appearance:base-select; }
-  main select::picker(select) {
-    color:var(--ink); background:var(--paper); border:1px solid var(--line);
-    padding:10px; max-height:min(52dvh,440px); min-width:180px;
-    scrollbar-width:thin; scrollbar-color:var(--line) transparent; box-shadow:0 16px 48px #08030d44;
-    font:500 14px/1.6 var(--ui);
-  }
-  main select::picker-icon { content:'⌄'; align-self:center; }
-  main select option { padding:9px 12px; cursor:pointer; }
-  main select option::checkmark { display:none; }
-  main select option:checked { color:var(--accent); }
-  main select option:hover,main select option:focus-visible { background:color-mix(in srgb,var(--accent) 14%,var(--paper)); }
-  main select option:focus-visible { outline:1px solid var(--accent); outline-offset:-1px; border-radius:0; }
-  main select optgroup { font:600 12px/2 var(--ui); letter-spacing:.09em; color:var(--dim); }
-  main select optgroup option { font:500 14px/1.6 var(--ui); letter-spacing:0; }
-  main :not(.progress-select) > select::picker(select) {
-    max-height:min(55dvh,450px);
-    scroll-snap-type:y proximity;
-  }
-  main :not(.progress-select) > select option { scroll-snap-align:start; }
-  main .progress-select select::picker(select) {
-    width:min(312px,92vw); max-height:min(77dvh,490px);
-    grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
-  }
-  main .progress-select select:open::picker(select) { display:grid; }
-  main .progress-select select > option { grid-column:1/-1; }
-  main .progress-select optgroup { padding:8px 0; border-block:1px solid var(--line); }
-  main .progress-select optgroup option { padding-inline:5px; }
-  main .progress-select option:checked { background:color-mix(in srgb,var(--accent) 9%,var(--paper)); }
-}
-.lookup { width:100%; min-width:0; }
-.query { display:flex; gap:20px; align-items:center; border-bottom:1px solid var(--brass); }
-.query .lens { flex-shrink:0; color:var(--brass); }
-.query input {
-  color:inherit; font:500 clamp(16px,1.36vw,28px) var(--serif); padding:18px 0; width:100%; min-width:0; border:0; background:transparent;
-}
-.query input::placeholder { color:var(--dim); }
-.query input:focus { outline:none; }
-.query:focus-within { border-color:var(--ink); }
-.lookup small { color:var(--brass); font:550 13px var(--ui); margin-left:auto; letter-spacing:.06em; }
-.results { margin-top:2svh; height:60svh; overflow:auto; scrollbar-color:var(--line) transparent; scrollbar-width:thin; overscroll-behavior:contain; }
-.results button { display:flex; align-items:center; gap:16px; width:100%; padding:7px 14px 7px 0; text-align:left; font-size:clamp(15px,1.26vw,24px); min-height:64px; }
-.results button:focus-visible { outline-offset:-2px; }
-.results img { object-fit:cover; object-position:center 25%; width:70px; height:54px; transition:scale .45s var(--turn); }
-.results button:hover img { scale:1.1; }
 .profile .plate-title { font-size:min(8.5vw,13svh); bottom:4svh; }
 .profile .plate-title::before { content:none; }
 .plate-card { position:relative; z-index:1; width:min(62%,39svh); aspect-ratio:.686; margin-bottom:11svh; }
@@ -231,7 +148,6 @@ main select option,main optgroup { background:var(--paper); color:var(--ink); }
   main .brand { gap:8px; }
   main .film-bar .choose-scene { font-size:14px; }
   dialog { --gutter:4vw; --cols:38% 1fr; }
-  .preferences .language { gap:0 12px; }
   .panel-tabs { gap:12px; }
   .panel-head h2 { font-size:21px; letter-spacing:0; }
   .plate-close { width:40px; height:40px; }
@@ -256,14 +172,6 @@ main select option,main optgroup { background:var(--paper); color:var(--ink); }
   .entries:lang(en) strong { font-size:7.6vw; }
   .references { margin-top:2.6svh; }
   .references a { font-size:14px; min-height:38px; }
-  .preferences { row-gap:2svh; }
-  .preferences .language { padding-bottom:1svh; justify-content:space-between; }
-  .preferences :is(.choice,.switch,.progress-select) { gap:0 4vw; min-height:44px; font-size:15px; }
-  .preferences .language { gap:0 8px; }
-  .choice button { font-size:13px; }
-  .preferences p { font-size:13px; }
-  .search .leaf { margin-top:0; padding-bottom:0; }
-  .search .results { height:calc(100dvh - var(--cap) - clamp(125px,24svh,224px) - 5svh - 70px); min-height:230px; }
   .dossier dl { margin:4svh 0; }
 }
 @media(max-width:680px) and (min-height:561px) {
@@ -276,8 +184,6 @@ main select option,main optgroup { background:var(--paper); color:var(--ink); }
   main .house-links,main .house-links:lang(en) { font-size:12px; }
   .leaf { padding-block:15px 24px; }
   dialog { --cap:62px; }
-  .preferences { row-gap:4px; }
-  .preferences :is(.choice,.switch,.progress-select) { min-height:42px; }
   .entries strong { font-size:22px; }
   .references { margin-top:18px; }
   .panel-head h2 { font-size:19px; }
@@ -294,7 +200,6 @@ main select option,main optgroup { background:var(--paper); color:var(--ink); }
   main .brand-name { font-size:16px; }
   main .tools button { width:33px; }
   main .house-links { font-size:13px; }
-  .preferences .language button { font-size:12px; }
   .references { column-gap:8px; }
   .references a { font-size:13px; gap:4px; }
 }
@@ -303,7 +208,7 @@ main select option,main optgroup { background:var(--paper); color:var(--ink); }
 [data-mode=full] .credit-copy h1 span { animation:reveal-letter .46s var(--turn) both; }
 @keyframes reveal-letter { from { opacity:0; filter:blur(6px); } }
 main[data-mode=fast] .rose,main[data-mode=fast] .plate-image { animation:none; }
-main:has(dialog[open]) > :is(.theatre,.moth,.cast) *, main:has(dialog[open]) > .moth { animation-play-state:paused; }
+main:has(> dialog[open]) > :is(.theatre,.moth,.cast) *, main:has(> dialog[open]) > .moth { animation-play-state:paused; }
 main .tools button,main .brand-icon { border-radius:50%; }
 main .brand-name { letter-spacing:-.045em; }
 main .brand-name i { margin-left:.055em; }
@@ -313,22 +218,8 @@ main .plate .rose { top:39%; }
 main .plate::after { background:linear-gradient(180deg,#130b1855,transparent 32% 51%,#13091675 69%,#100c14ef); }
 main .plate .plate-image:not([data-landscape=true]) { top:12%; height:74%; }
 main .plate-title::before { margin-bottom:.65em; }
-main .panel-tabs button,.choice button,.references a { font-family:var(--ui),var(--serif); }
-main .switch i { width:44px; height:22px; color:var(--dim); }
-main .switch i::before { width:14px; height:14px; left:4px; top:4px; }
-main .switch[aria-checked=true] i { background:var(--brass); color:var(--page); }
-main .choice button { font-weight:530; }
-main .preferences .progress-select select { font-size:15px; color:var(--brass); }
+main .panel-tabs button,.references a { font-family:var(--ui),var(--serif); }
 main .references h3 { margin-bottom:1.25svh; }
-main .preferences .language { justify-content:space-between; }
-main .preferences .choice:not(.language) button { min-width:3.3em; justify-content:center; }
-main .preferences .language button { font-size:clamp(14px,1.07vw,23px); }
-main .collection .progress-select select { color:var(--gold); }
-main .collection .groups button { padding-block:12px; }
-main .collection .frame-actions { min-height:44px; }
-main .collection .frame-actions button:not(.peek) { transition:transform .35s var(--turn); }
-main .collection .frame-actions button:not(.peek):hover { transform:translateY(-2px); }
-main .collection .groups button[aria-pressed=true]::after { border-width:1px; }
 main .portrait-index h1 { margin-bottom:3svh; }
 main .portrait-index>div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:14px; }
 main .portrait-index button { position:relative; overflow:hidden; border:0; padding:14px; background:linear-gradient(115deg,color-mix(in srgb,var(--tint) 32%,var(--paper)),transparent); }
@@ -356,7 +247,6 @@ main .atlas .book-cover h1 { font-size:min(5vw,8svh); }
   main .plate .plate-image:not([data-landscape=true]) { height:100%; top:0; }
   main .plate::after { background:linear-gradient(90deg,#140c19a8,transparent 75%); }
   main .plate .rose { top:63%; }
-  main .preferences .language button { font-size:clamp(12px,3.55vw,16px); }
   .profile .panel-tabs button:first-child { display:none; }
   .panel-head h2:lang(en) { font-size:21px; }
   .panel-head:lang(en) .panel-tabs { gap:10px; }
@@ -365,8 +255,4 @@ main .atlas .book-cover h1 { font-size:min(5vw,8svh); }
   main .atlas .folio h1[data-long=true] { font-size:min(10.8vw,6.8svh); }
   main .atlas .lock-copy h1 { font-size:min(14.4vw,9svh); }
   main .atlas .mast h1 { font-size:10vw; }
-}
-@media(max-height:540px) {
-  main .collection .groups button { padding-block:7px; }
-  main .collection .frame-actions { min-height:30px; }
 }

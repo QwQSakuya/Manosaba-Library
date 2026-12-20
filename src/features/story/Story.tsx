@@ -1,15 +1,19 @@
+import { dismiss } from '../../components/dismiss';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { flushSync } from 'react-dom';
+import { createPortal } from 'react-dom';
+import { turnEdition } from './turn';
 import type { Preferences } from '../../components/preferences';
 import type { Translate } from '../../i18n/interface';
 import type { TheatreState } from '../theatre/useTheatre';
-import { Progress } from '../theatre/Collection';
+import { Chooser, Progress } from '../../components/Chooser';
 import { people } from '../cast/people';
-import { volumes, volumeAt, advance, adjacent, illustrate, link, parse, pad, type Atlas, type Place, type Frame } from './atlas';
+import { volumes, chronology, volumeAt, advance, adjacent, nextReadingVolume, illustrate, link, parse, pad, type Atlas, type Place, type Frame } from './atlas';
 import { useBook } from './useBook';
 import { firstSpeaker, heading } from './captions';
 import './story.css';
-import Reader from './Reader';
+import Reader, {type ReplaySession} from './Reader';
+import Timeline, {ChapterIndex} from './Timeline';
+import './instruments.css';
 
 type Props = { prefs: Preferences; t: Translate; update: (p: Partial<Preferences>) => void;
   library: TheatreState['library']; animate: boolean };
@@ -33,7 +37,7 @@ export default function Story(props: Props) {
     set(next);
   }
   return data ? <MapView {...props} data={data} place={place} navigate={navigate} /> :
-    <div className="atlas pending" role="status">{error ? <button onClick={retry}>{props.t('missing')} · {props.t('retry')}</button> : props.t('story')}</div>;
+    <div className="atlas pending" role="status">{error ? <button onClick={retry}>{props.t('missing')} · {props.t('retry')}</button> : <div className="loading-leaf">{props.t('loading')}</div>}</div>;
 }
 
 function Arrow({left = false}) {
@@ -49,28 +53,6 @@ function Plate({frame, large = false}: {frame: Frame; large?: boolean}) {
       onError={e => { e.currentTarget.style.visibility = 'hidden'; }} />}
     {who && <img className="speaker-print" alt="" src={who.image}/>}
   </>;
-}
-
-function Filaments() {
-  return <svg className="filaments" viewBox="0 0 1440 170" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="filament">
-        <stop stopColor="#b51935" stopOpacity="0"/>
-        <stop offset=".33" stopColor="#ec535a"/>
-        <stop offset=".68" stopColor="#efc499"/>
-        <stop offset="1" stopColor="#921e34" stopOpacity="0"/>
-      </linearGradient>
-    </defs>
-    <g fill="none" stroke="url(#filament)" strokeWidth=".8">
-      <path d="M0 64 Q340 163 647 95 T1100 84 T1440 16" />
-      <path d="M0 128 C394 10 617 200 964 72 S1233 67 1440 42" opacity=".53"/>
-      <path d="M0 87 C304 152 648 111 863 50 S1263 126 1440 5" opacity=".36"/>
-    </g>
-    <g fill="currentColor">
-      <path d="M645 95l3 -1 2 -7 1 7 4 1 -4 1 -1 6 -2 -6z"/>
-      <circle cx="667" cy="91" r="1.5"/><circle cx="632" cy="98" r="1.25"/>
-    </g>
-  </svg>;
 }
 
 function MapView({ data, place, navigate, prefs, t, update, library, animate }: Props & {
@@ -91,28 +73,53 @@ function MapView({ data, place, navigate, prefs, t, update, library, animate }: 
   const { view, origin } = place;
   const scroll = view === 'scroll';
   const reader = view === 'read';
-  const [zoom, setZoom] = useState(1);
+  const [query,search]=useState('');
+  const [session,setSession]=useState<ReplaySession|null>(null);
+  useEffect(()=>{
+    const stop=()=>setSession(null);
+    window.addEventListener('hashchange',stop);
+    return ()=>window.removeEventListener('hashchange',stop);
+  },[]);
+  useLayoutEffect(()=>{ if(!reader || locked) setSession(null); },[reader,locked]);
   const [size, resize] = useState(window.innerWidth);
+
   const gesture = useRef({ x: 0, y: 0, dragged: false });
   const wheel = useRef({ time: 0, sum: 0 });
   const current = { ...place, node: selected.id };
-  const goto = (id: string, read = false, line = '') => navigate({ ...current, line,
-    node: id, view: read ? 'read' : origin }, read);
+  const goto = (id: string, read = false, line = '', carry?:ReplaySession) => {
+    const target = continuation?.list[0].id===id ? continuation.act.id : act.id;
+    setSession(carry??null);
+    navigate({ ...current, line, act:target, node:id, view:read?'read':origin },read&&!carry);
+  };
   const readScene = (f: Frame) => goto(f.id, true, f.id === selected.id ? place.line : '');
   const choose = (f: Frame) => f === selected ? readScene(f) : goto(f.id);
   const branches = (f: Frame) => frames.slice(list.length).filter(n => n.parentId === f.id);
-  const bookIndex = books.indexOf(book);
+
+  const sequence = useMemo(()=>chronology(books,chapters),[books,chapters]);
+  const cursor = sequence.findIndex(e=>e.v===book && e.node.id===selected.id);
+  function jumpTo(i:number) {
+    const event=sequence[i];
+    if(!event)return;
+    search('');
+    navigate({...current,act:event.v.act.id,node:event.node.id,line:''});
+  }
   const previous = adjacent(books,book,-1,chapters);
   const following = adjacent(books,book,1,chapters);
+  const continuation = nextReadingVolume(books,book,chapters);
   function turn(delta: number) {
+    if (!scroll) return jumpTo(cursor+delta);
+    search('');
     navigate(p => advance(books,p,delta,chapters));
   }
-  const back = () => navigate({ ...current, view: origin });
+  const back = () => dismiss(document.querySelector('.atlas.reading'),()=>navigate({ ...current, view: origin }),'0 9px');
+  const stopTurn=useRef<(()=>void)|null>(null);
+  useLayoutEffect(()=>()=>stopTurn.current?.(),[reader,locked,animate,selected.id]);
   function switchView(id: 'timeline'|'scroll') {
     if (view === id) return;
     const switchTo = () => navigate({ ...current, view:id, origin:id });
-    if (!animate || !document.startViewTransition) return switchTo();
-    document.startViewTransition(() => flushSync(switchTo));
+    stopTurn.current?.();
+    if(!animate || !Element.prototype.animate) return switchTo();
+    stopTurn.current=turnEdition(switchTo);
   }
   useEffect(() => {
     const onSize = () => resize(window.innerWidth);
@@ -124,12 +131,20 @@ function MapView({ data, place, navigate, prefs, t, update, library, animate }: 
       if (document.querySelector('dialog[open],main[inert]') || e.altKey || e.ctrlKey || e.metaKey ||
           (e.target instanceof HTMLElement && e.target.matches('select,input,textarea'))) return;
       if (e.key === 'Escape') {
-        if (reader) back();
+        if (session) setSession(null);
+        else if (reader) back();
         else if (side) goto(frame.id);
         else location.hash = 'theatre';
       } else if (!reader && !locked) {
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') turn(e.key === 'ArrowRight' ? 1 : -1);
-        if (e.key === 'Home' || e.key === 'End') goto(list[e.key === 'Home' ? 0 : list.length - 1].id);
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          turn(e.key === 'ArrowRight' ? 1 : -1);
+        }
+        if (e.key === 'Home' || e.key === 'End') {
+          e.preventDefault();
+          if (scroll) goto(list[e.key === 'Home' ? 0 : list.length - 1].id);
+          else jumpTo(e.key === 'Home' ? 0 : sequence.length-1);
+        }
         if (e.key === 'Enter' && e.target === document.body) readScene(selected);
       }
     }
@@ -137,21 +152,19 @@ function MapView({ data, place, navigate, prefs, t, update, library, animate }: 
     return () => window.removeEventListener('keydown', key);
   });
 
-  const chapterPicker = <label className="volumes">
-    <span>{act.id === 'act01' ? 'I' : 'II'}　/　{section.chapter === 'common' ? 'EX' : section.chapter}　·　{t(book.phase)}　⌄</span>
-    <select aria-label={t('chapter')} value={bookIndex} onChange={e => {
-      const v = books[Number(e.target.value)];
-      navigate({ ...current, act:v.act.id, node:v.list[0].id, view:origin, line:'' }, true);
-    }}>
-      {data.acts.map(a => <optgroup key={a.id} label={'ACT ' + a.id.slice(-2)}>
-        {books.map((v, i) => v.act === a && <option value={i} key={i}>
-          {v.section.chapter === 'common' ? 'EX' : v.section.chapter} · {t(v.phase)} {v.progress > chapters ? ' ◇' : ''}
-        </option>)}
-      </optgroup>)}
-    </select>
-  </label>;
+  const chapterPicker = <Chooser className="volumes" t={t} title={t('chooseChapter')} kind="chapters" label={t('chooseChapter')}
+    trigger={<><span className="act-number">Act {act.id === 'act01' ? 'I' : 'II'}</span>
+      <span className="chapter-number">{section.chapter==='common'?'EX':prefs.locale==='en'?'Ch. '+section.chapter:section.chapter+' '+t('chapter')}</span>
+      <span className="chapter-phase">{t(book.phase)}</span></>}>
+    {close => <ChapterIndex {...{books,book,t,library}} limit={chapters} choose={v=>{
+      close();search("");
+      navigate({...current,act:v.act.id,node:v.list[0].id,view:origin,line:''},true);
+    }}/>}
+  </Chooser>;
+  const contextHost = document.getElementById('story-context');
+  const chapterControl = contextHost ? createPortal(chapterPicker, contextHost) : chapterPicker;
   if (locked) return <div className="atlas locked">
-    {chapterPicker}
+    {chapterControl}
     <div className="frontispiece">
       <img src={library.featured[0].image} alt="" /><img src={people[0].image} alt="" />
     </div>
@@ -159,29 +172,40 @@ function MapView({ data, place, navigate, prefs, t, update, library, animate }: 
       <small>MANOSABA　/　{t('story')}</small>
       <h1>The <i>Prison</i><br/>Archive</h1>
       <p>{t('start')}</p>
-      <Progress t={t} prefs={prefs} update={update} />
+      <div className="archive-entry">
+        <Progress t={t} prefs={prefs} update={update} />
+        <button className="all-routes" onClick={()=>update({protect:true,progress:12})}>
+          {t('allChapters')} <span aria-hidden="true">→</span>
+        </button>
+      </div>
     </div>
   </div>;
   if (reader) return <div className="atlas reading">
-    {chapterPicker}
+    {chapterControl}
     <Reader key={act.id + selected.id} book={book} frame={selected} line={place.line}
-      locate={line => navigate({ ...current, line })} close={back} goto={goto}
+      locate={line => navigate({ ...current, line })} close={back} goto={goto} library={library}
       lang={prefs.locale} t={t} animate={animate}
-      following={following?.list[0].id} />
+      session={session} setSession={setSession} following={continuation?.list[0].id} nextBook={continuation && continuation.act.id+'/'+continuation.list[0].chapter} />
   </div>;
 
-  const gap = Math.max(128, Math.min(285, size * (size < 700 ? .36 : .148))) * zoom;
-  const range = scroll ? (size < 700 ? 4 : 9) : Math.ceil(size / gap / 2) + 2;
-  const offset = scroll ? pos : Math.max(0, Math.min(size / gap / 2 - .65, list.length / 2 - .5));
-  const center = scroll ? pos : Math.min(Math.max(pos, offset), list.length - offset - 1);
-  const windowed = frames.slice(Math.max(0, Math.floor(center) - range), Math.min(Math.ceil(center) + range + 1, list.length));
+  const gap = Math.max(128, Math.min(285, size * (size < 700 ? .36 : .148)));
+  const range = size<700 ? 4 : 9;
+  const windowed = frames.slice(Math.max(0,pos-range),Math.min(pos+range+1,list.length));
   const siblings = branches(frame);
-  const branchButton = (n: Frame) => <button className="detour" key={n.id} onClick={() => readScene(n)}>
+  const branchButton = (n: Frame) => <button className="detour" key={n.id}
+    aria-current={n.id === selected.id ? 'true' : undefined} onClick={() => readScene(n)}>
     <small>↳ {n.code}</small> <span>{n.title}</span></button>;
-  const action = <button className="open-scene" onClick={() => readScene(selected)}>{t('read')} <span>↗</span></button>;
+
+  const action = <button className="open-scene" onClick={() => readScene(selected)}>{t('read')}</button>;
   return <div className={'atlas ' + view} data-still={!animate}>
-    {chapterPicker}
-    <div className="sheets" onWheel={e => {
+    {chapterControl}
+    {!scroll ? <Timeline {...{books,book,selected,library,t,query,search,sequence,cursor}} limit={chapters} locale={prefs.locale}
+      unlock={<Progress prefs={prefs} update={update} t={t}/>}
+      pick={(v,f)=>navigate({...current,act:v.act.id,node:f?.id??v.list[0].id,line:''})}
+      open={(v,f,play)=>{
+        setSession(play?{auto:true,jp:prefs.locale==='ja',paused:false}:null);
+        navigate({...current,act:v.act.id,node:f.id,view:'read',line:v===book&&f.id===selected.id?place.line:''},true);
+      }}/> : <div className="sheets" onWheel={e => {
       if (e.ctrlKey || e.metaKey) return;
       const w = wheel.current;
       if (e.timeStamp - w.time > 220) w.sum = 0;
@@ -208,7 +232,7 @@ function MapView({ data, place, navigate, prefs, t, update, library, animate }: 
     }} onClickCapture={e => {
       if (gesture.current.dragged && e.detail) { e.stopPropagation(); gesture.current.dragged = false; }
     }}>
-      {scroll ? <>
+
         <div className="mast"><h1>The <i>Prison</i> Archive</h1>
           <div><strong>{t('story')}</strong><small>VOL. {section.chapter === 'common' ? 'EX' : section.chapter}　 /　 {pad(list.length)} + {pad(book.branches.length)}</small></div>
         </div>
@@ -226,52 +250,21 @@ function MapView({ data, place, navigate, prefs, t, update, library, animate }: 
         <div className="legend"><small>{selected.number}</small><strong>{selected.title}</strong>{action}
           <div>{side ? <button onClick={() => goto(frame.id)}>↰ {t('returnTo')}</button> : siblings.map(branchButton)}</div>
         </div>
-      </> : <>
-        <div className="engraving" key={selected.id + selected.image.id}>
-          <Plate frame={selected} large/>
-        </div>
-        <Filaments/>
-        <div className="folio" key={selected.id}>
-          <small>{selected.code} <i/> {selected.lines} {t('lines')}</small>
-          <h1 data-long={selected.name.length > 11}>{selected.name}</h1>
-          <h2>{selected.title}</h2>
-          {action} {side && <button onClick={() => goto(frame.id)}>↰ {t('returnTo')}</button>}
-        </div>
-        <div className="scale"><button disabled={zoom <= .7} aria-label={t('zoom')+' −'} onClick={() => setZoom(z => z - .2)}>−</button>
-          <button onClick={() => setZoom(1)} aria-label={t('zoom')}>{Math.round(zoom*100)}%</button>
-          <button disabled={zoom >= 1.5} aria-label={t('zoom')+' +'} onClick={() => setZoom(z => z + .2)}>＋</button></div>
-        <div className="axis" style={{'--step':gap+'px'} as CSSProperties}>
-          {windowed.map(n => {
-            const i = frames.indexOf(n);
-            const forks = branches(n);
-            return <div className="stop" key={n.id} data-active={i === pos}
-              style={{transform:'translateX(' + (i - center) * gap + 'px)'}}>
-              <button className="tile" aria-current={i === pos} onClick={() => choose(n)}>
-                <Plate frame={n}/>
-                <small>{n.code}</small><strong>{n.title}</strong>
-              </button>
-              <i/>
-              {forks.length ? <div className="forks">{forks.map(branchButton)}</div> :
-                n.trialChoices > 0 ? <button className="testimony" onClick={() => readScene(n)}>{t('objection')} ↗</button> : null}
-            </div>;
-          })}
-        </div>
-      </>}
-    </div>
+    </div>}
     <div className="binding">
       <div className="editions">
         {(['timeline','scroll'] as const).map(id => <button key={id} aria-pressed={view === id}
           onClick={() => switchView(id)}><i/>{t(id)}</button>)}
       </div>
-      {list.length > 1 && <div className="register">
+      {!scroll ? <div className="timeline-progress"><Progress prefs={prefs} update={update} t={t}/></div> : list.length > 1 && <div className="register">
         {list.map((n,i) => <i key={n.id} data-fork={!!n.choices} data-here={i === pos}/>)}
         <input type="range" aria-label={t('story')} min={1} max={list.length} value={pos+1}
           onChange={e => goto(list[Number(e.target.value)-1].id)} />
       </div>}
       <div className="turn">
-        <button aria-label={t('prev')} disabled={!side && !pos && !previous} onClick={() => turn(-1)}><Arrow left/></button>
-        <small>{pad(pos+1)}　/　{pad(list.length)}</small>
-        <button aria-label={t('next')} disabled={!side && pos === list.length-1 && !following} onClick={() => turn(1)}><Arrow/></button>
+        <button aria-label={t('prev')} disabled={scroll ? !side && !pos && !previous : cursor===0} onClick={() => turn(-1)}><Arrow left/></button>
+        <small>{scroll ? <>{pad(pos+1)}　/　{pad(list.length)}</> : t(book.phase)}</small>
+        <button aria-label={t('next')} disabled={scroll ? !side && pos === list.length-1 && !following : cursor===sequence.length-1} onClick={() => turn(1)}><Arrow/></button>
       </div>
     </div>
   </div>;

@@ -1,29 +1,32 @@
+import { usePageWheel } from '../features/cast/usePageWheel';
+import { cancelDismiss, dismiss } from './dismiss';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
+import Matches from '../features/story/Matches';
 import Theatre from '../features/theatre/Theatre';
 import type { Scene } from '../features/theatre/scenes';
 import { type Shelf } from '../features/theatre/Collection';
 import { useTheatre } from '../features/theatre/useTheatre';
 import Cast, { type FanHandle } from '../features/cast/Cast';
 import { people } from '../features/cast/people';
-import { translate, type Translate } from '../i18n/interface';
+import Dossier from '../features/cast/Dossier';
+import { translate } from '../i18n/interface';
 import { usePreferences } from './preferences';
 import { Butterflies, useSecrets } from '../features/secrets/Secrets';
 
+import { Cross, Star, Progress } from './Chooser';
 import { useReveal, Settings, Plate, type Panel } from './Plates';
 
 const Story = lazy(() => import('../features/story/Story'));
-const external = {
-  records: 'records.html',
-  evidence: 'evidence.html', gallery: 'gallery.html', audio: 'audio.html',
-  archive: 'archive.html', workshop: 'gallery.html#workshop', credits: 'credits.html',
-};
-
-function LiveLink({ id, t }: { id: keyof typeof external; t: Translate }) {
-  return <a href={'https://manosaba-library.com/' + external[id]} target="_blank" rel="noreferrer">
-    {t(id)} <span aria-hidden="true">↗</span>
-  </a>;
-}
+const Dialogue = lazy(() => import('../features/dialogue/Dialogue'));
+const Records = lazy(() => import('../features/records/Records'));
+const Evidence = lazy(() => import('../features/evidence/Evidence'));
+const Gallery = lazy(() => import('../features/gallery/Gallery'));
+const Audio = lazy(() => import('../features/audio/Audio'));
+const Archive = lazy(() => import('../features/archive/Archive'));
+const Credits = lazy(() => import('../features/credits/Credits'));
+const Workshop = lazy(() => import('../features/workshop/Workshop'));
+const Personal = lazy(() => import('../features/personal/Personal'));
 
 export default function Library({ scenes, logo }: { scenes: Scene[]; logo: string }) {
   const { prefs, update, reduced, animate, ready } = usePreferences();
@@ -31,22 +34,38 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
   const t = translate(locale);
   const [cast, setCast] = useState(false);
   const [story, setStory] = useState(false);
+  const [studio, setStudio] = useState(false);
+  const [records, setRecords] = useState(false);
+  const [evidence, setEvidence] = useState(false);
+  const [gallery, setGallery] = useState(false);
+  const [audio, setAudio] = useState(false);
+  const [archive, setArchive] = useState(false);
+  const [credits, setCredits] = useState(false);
+  const [workshop, setWorkshop] = useState(false);
+  const [personal, setPersonal] = useState(false);
   const [shelf, setShelf] = useState<Shelf>('closed');
   const theatre = useTheatre(scenes, protect ? prefs.progress : 12, ready);
   const [actor, setActor] = useState(0);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [preview, previewImage] = useState<string>();
+  const [filter, setFilter] = useState<'any'|'cast'|'collection'|'texts'|'referencesFilter'>('any');
   const [query, setQuery] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const fan = useRef<FanHandle>(null);
   const search = useRef<HTMLInputElement>(null);
   const person = people[actor];
-  const [month, day] = person.birthday.split('/').map(Number);
+  const loading=<div className="loading-leaf" role="status">{t('loading')}</div>;
   const compact = mode === 'fast';
   const { knock, shot } = useSecrets(animate);
 
+  usePageWheel(dialog,panel==='profile' && animate && !compact,actor);
   useReveal(dialog, panel, animate && !compact);
   function changePanel(next: Panel | null) {
+    if (!next && (panel!=='profile' || !document.startViewTransition)) {
+      dismiss(dialog.current,()=>setPanel(null),'0 -16px');
+      return;
+    }
+    cancelDismiss(dialog.current);
     const cardTransition = (next === 'profile' || panel === 'profile') && !compact;
     if (!cardTransition || !animate || !document.startViewTransition) {
       setPanel(next);
@@ -59,20 +78,42 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
     function readRoute() {
       const route = location.hash === '#cast';
       const atlas = /^#story(?:\/|$)/.test(location.hash);
-      if (route !== cast || atlas !== story) {
-        setPanel(null);
-        if (route || atlas) setShelf('closed');
+      const compose = location.hash === '#dialogue';
+      const ledger = /^#records(?:\/|$)/.test(location.hash);
+      const exhibits = /^#evidence(?:\/|$)/.test(location.hash);
+      const chamber = /^#gallery(?:\/|$)/.test(location.hash);
+      const sound = /^#audio(?:\/|$)/.test(location.hash);
+      const index = /^#archive(?:\/|$)/.test(location.hash);
+      const colophon = /^#credits(?:\/|$)/.test(location.hash);
+      const atelier = /^#workshop(?:\/|$)/.test(location.hash);
+      const privateShelf = /^#library(?:\/|$)/.test(location.hash);
+      if (route !== cast || atlas !== story || compose !== studio || ledger !== records || exhibits !== evidence || chamber !== gallery || sound !== audio || index !== archive || colophon !== credits || atelier !== workshop || privateShelf !== personal) {
+        if (dialog.current?.open) dismiss(dialog.current,()=>setPanel(null),'0 -16px');
+        else setPanel(null);
+        if (route || atlas || compose || ledger || exhibits || chamber || sound || index || colophon || atelier || privateShelf) setShelf('closed');
+        setStudio(compose);
         setCast(route);
         setStory(atlas);
+        setRecords(ledger);
+        setEvidence(exhibits);
+        setGallery(chamber);
+        setAudio(sound);
+        setArchive(index);
+        setCredits(colophon);
+        setWorkshop(atelier);
+        setPersonal(privateShelf);
       }
     }
     function shortcuts(event: KeyboardEvent) {
-      if (event.ctrlKey || event.metaKey || event.altKey || dialog.current?.open) return;
+      if (event.target instanceof HTMLElement && event.target.closest('input,textarea,[contenteditable]')) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || dialog.current?.open || document.querySelector('dialog[open]')) return;
       if (event.key === '/') {
         event.preventDefault();
         setPanel('search');
-      } else if (event.key === 'Escape' && location.hash === '#cast') {
-        location.hash = 'theatre';
+      } else if (event.key === 'Escape' && (location.hash === '#cast' || location.hash.startsWith('#records') || location.hash.startsWith('#evidence') || location.hash.startsWith('#gallery') || location.hash.startsWith('#audio') || location.hash.startsWith('#archive') || location.hash.startsWith('#credits') || location.hash.startsWith('#workshop') || location.hash.startsWith('#library'))) {
+        const back = document.querySelector<HTMLButtonElement>('.credits-turn button');
+        if (back) back.click();
+        else location.hash = 'theatre';
       }
     }
     readRoute();
@@ -82,50 +123,78 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
       window.removeEventListener('hashchange', readRoute);
       window.removeEventListener('keydown', shortcuts);
     };
-  }, [cast, story]);
+  }, [cast, story, studio, records, evidence, gallery, audio, archive, credits, workshop, personal]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
     const label = translate(locale);
-    document.title = label(story ? 'story' : cast ? 'book' : 'home') + ' · ' + label('brand');
-  }, [locale, cast, story]);
+    document.title = label(studio ? 'dialogue' : story ? 'story' : cast ? 'book' : records ? 'recordsTitle' : evidence ? 'evidence' : gallery ? 'galleryTitle' : audio ? 'audio' : archive ? 'archive' : credits ? 'creditsTitle' : workshop ? 'workshop' : personal ? 'myLibrary' : 'home') + ' · ' + label('brand');
+  }, [locale, cast, story, studio, records, evidence, gallery, audio, archive, credits, workshop, personal]);
 
   useLayoutEffect(() => {
     const box = dialog.current!;
+    cancelDismiss(box);
     previewImage(undefined);
+    setFilter('any');
     if (panel) {
       if (!box.open) box.showModal();
       box.scrollTop = 0;
-      if (panel === 'search') search.current?.focus();
+      if (panel === 'search') {search.current?.focus();search.current?.select();}
       else box.querySelector<HTMLButtonElement>('.plate-close')?.focus({preventScroll:true});
     } else {
       box.close();
-      setQuery('');
     }
   }, [panel]);
 
   function go(toCast: boolean) {
-    setPanel(null);
+    setStudio(false);
+    if(!toCast && dialog.current?.open) changePanel(null);
+    else setPanel(null);
     setShelf('closed');
     location.hash = toCast ? 'cast' : 'theatre';
     setStory(false);
+    setRecords(false);
+    setEvidence(false);
+    setGallery(false);
+    setAudio(false);
+    setArchive(false);
+    setCredits(false);
+    setWorkshop(false);
+    setPersonal(false);
     setCast(toCast);
   }
 
+  useLayoutEffect(()=>{
+    if(panel!=='profile' || !dialog.current) return;
+    const box=dialog.current;
+    box.scrollTop=0;
+    const row=box.querySelector<HTMLElement>('.cast-register');
+    const current=row?.querySelector<HTMLElement>('[aria-pressed=true]');
+    if (!row || !current) return;
+    const center=()=>{
+      if(row.scrollWidth<=row.clientWidth) return;
+      const image=current.getBoundingClientRect();
+      row.scrollLeft+=image.left-row.getBoundingClientRect().left+(image.width-row.clientWidth)/2;
+    };
+    center();
+    const observer=new ResizeObserver(center);
+    observer.observe(row);
+    return ()=>observer.disconnect();
+  },[actor,panel]);
   const term = query.trim().toLowerCase();
-  const results = panel !== 'search' ? [] : [
+  const matches = panel !== 'search' ? [] : [
     ...people.map((entry, index) => ({
-      name: entry.name[locale], image: entry.image, art:entry.image, meta:entry.no,
+      kind:'cast', tint:entry.color, name: entry.name[locale], image: entry.image, art:entry.image, meta:entry.no,
       keys: [...Object.values(entry.name), entry.id, entry.no],
       choose: () => {
-        if (fan.current) fan.current.choose(index);
-        else setActor(index);
+        fan.current?.choose(index);
+        setActor(index);
         go(true);
-        if (compact) setPanel('profile');
+        setPanel('profile');
       },
     })),
     ...theatre.library.all.map(entry => ({
-      name: entry.names[locale], image: entry.thumb, art:entry.thumb, meta:t(entry.category),
+      kind:'collection', tint:'#3a2632', name: entry.names[locale], image: entry.thumb, art:entry.image, meta:t(entry.category),
       keys: [...Object.values(entry.names), entry.id],
       choose: () => {
         theatre.choose(theatre.list.includes(entry) ? theatre.group : entry.category, entry.id);
@@ -134,14 +203,25 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
     })),
   ].filter(entry => entry.keys.join(' ').toLowerCase().includes(term));
 
+  const results = filter==='any' ? matches : matches.filter(entry=>entry.kind===filter);
+  const highlighted = results.find(entry=>entry.art===preview) ?? results[0];
+
+  function directoryEntry(image:string) {
+    const show=()=>previewImage(image);
+    return {onMouseEnter:show,onFocus:show,onClick:()=>{changePanel(null);setShelf('closed');}};
+  }
+
+  const page = studio ? 'dialogue' : story ? 'story' : records ? 'records' : evidence ? 'evidence' : gallery ? 'gallery' : audio ? 'audio' : archive ? 'archive' : credits ? 'credits' : workshop ? 'workshop' : personal ? 'personal' : cast ? 'cast' : 'theatre';
+  useLayoutEffect(()=>{ window.scrollTo({top:0,behavior:'instant'}); },[page]);
+
   return (<>
     <main inert={shot} data-theme={theme} data-mode={mode} data-motion={animate ? 'on' : 'off'}
-      data-page={story ? 'story' : cast ? 'cast' : 'theatre'} data-profile={panel === 'profile'} data-shelf={shelf}>
+      data-page={page} data-profile={panel === 'profile'} data-shelf={shelf}>
       <header>
         <div className="brand">
           <button className="brand-icon" aria-label={t('emblem')} onClick={e=>{
             knock(e.currentTarget);
-            if (cast || story || shelf!=='closed') go(false);
+            if (cast || story || studio || records || evidence || gallery || audio || archive || credits || workshop || personal || shelf!=='closed') go(false);
           }}>
             <img alt="" src={logo} width="48" height="48" />
           </button>
@@ -149,11 +229,19 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
             <span lang="en">Manosaba <i>Library</i></span>
           </button>
         </div>
-        {!story && !cast && <nav className="house-links" aria-label={t('menu')}>
+        <div id="story-context" style={{ display: 'contents' }} />
+        {!studio && !story && !records && !evidence && !gallery && !audio && !archive && !credits && !workshop && !personal && !cast && <nav className="house-links" aria-label={t('menu')}>
           <a href="#story">{t('story')}</a>
           <a href="#cast">{t('cast')}</a>
-          <LiveLink id="gallery" t={t} />
-          <LiveLink id="workshop" t={t} />
+          <a href="#records">{t('records')}</a>
+          <a href="#gallery">{t('gallery')}</a>
+          <a href="#workshop">{t('workshop')}</a>
+          <a href="#library">{t('myLibrary')}</a>
+          <a href="#credits">{t('credits')}</a>
+        </nav>}
+        {(records||evidence||gallery||audio||archive||credits||workshop||personal) && <nav className="wing-nav" aria-label={t('libraryWings')}>
+          {(['story','cast','records','gallery','dialogue','credits'] as const).map(id=>
+            <a key={id} aria-current={page===id?'page':undefined} href={'#'+id}>{t(id)}</a>)}
         </nav>}
         <div className="tools">
           <button onClick={() => setPanel('search')} aria-label={t('search')} title={t('search')}>
@@ -168,8 +256,27 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
         </div>
       </header>
 
-      {story ? <Suspense fallback={<div style={{height:'100svh'}} />}>
+      {studio ? <Suspense fallback={loading}>
+        <Dialogue scenes={scenes} t={t} locale={locale} />
+      </Suspense> : story ? <Suspense fallback={loading}>
         <Story prefs={prefs} update={update} t={t} library={theatre.library} animate={animate && !compact} />
+      </Suspense> : records ? <Suspense fallback={loading}>
+        <Records locale={locale} t={t} protect={protect}
+          onPerson={id => { const i = people.findIndex(entry => entry.id === id); if (i >= 0) { setActor(i); go(true); setPanel('profile'); } }} />
+      </Suspense> : evidence ? <Suspense fallback={loading}>
+        <Evidence t={t} protect={protect} progress={prefs.progress} />
+      </Suspense> : gallery ? <Suspense fallback={loading}>
+        <Gallery t={t} protect={protect} progress={prefs.progress} />
+      </Suspense> : audio ? <Suspense fallback={loading}>
+        <Audio t={t} />
+      </Suspense> : archive ? <Suspense fallback={loading}>
+        <Archive t={t} />
+      </Suspense> : credits ? <Suspense fallback={loading}>
+        <Credits t={t} logo={logo} />
+      </Suspense> : workshop ? <Suspense fallback={loading}>
+        <Workshop t={t} />
+      </Suspense> : personal ? <Suspense fallback={loading}>
+        <Personal t={t} showScenes={()=>{go(false);setShelf('row');}} locale={locale} prefs={prefs} update={update} theatre={theatre} />
       </Suspense> : compact && cast ? (
         <div className="portrait-index">
           <h1>{t('cast')}</h1>
@@ -189,15 +296,16 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
         allowWings={theatre.library.stills.some(s => s.id === 'Still_020_001')}
         animate={animate} open={() => changePanel('profile')} /> :
         <Theatre state={theatre} prefs={prefs} update={update} shelf={shelf} setShelf={setShelf} t={t} animate={animate && !compact} />}
-      {compact && !cast && !story && shelf === 'closed' && <button className="quick-search" onClick={() => setPanel('search')}>
+      {compact && !studio && !cast && !story && !records && !evidence && !gallery && !audio && !archive && !credits && !workshop && !personal && shelf === 'closed' && <button className="quick-search" onClick={() => setPanel('search')}>
         <i className="lens" aria-hidden="true" />{t('query')}
       </button>}
-      {ready && <Butterflies t={t} />}
+      <div key={page} className="page-turn" aria-hidden="true" />
+      {ready && <Butterflies animate={animate} t={t} />}
       {cast && <footer>
-        <button onClick={() => go(false)}>{t('home')}　→</button>
+        <button onClick={() => go(false)}>{t('home')}</button>
         <a href="#story">{t('story')}</a>
-        <LiveLink id="gallery" t={t} />
-        <LiveLink id="workshop" t={t} />
+        <a href="#gallery">{t('gallery')}</a>
+        <a href="#workshop">{t('workshop')}</a>
       </footer>}
 
       <dialog ref={dialog} aria-labelledby="panel-title" className={panel ?? ''}
@@ -210,28 +318,39 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
                 <button key={id} aria-pressed={panel===id} onClick={()=>changePanel(id)}>{t(id)}</button>)}
             </div>
             <button className="plate-close" aria-label={t('close')} onClick={()=>changePanel(null)}>
-              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2l16 16M2 18 18 2" stroke="currentColor" /></svg>
+              <Cross/>
             </button>
           </div>
-          <Plate panel={panel} index={actor} preview={panel==='search' ? preview ?? results[0]?.art : panel==='menu' ? preview : undefined}/>
+          <Plate panel={panel} index={actor} preview={panel==='search' ? highlighted?.art : panel==='menu' ? preview : undefined}/>
           <div className="leaf" key={panel}>
             {panel === 'menu' && <div className="directory">
-              <div className="entries">
-                {(['home','story','cast','collection'] as const).map((id,i)=>{
-                  const previewArt = [people[0].image,people[1].image,people[2].image,scenes[1].thumb][i];
-                  const show=()=>previewImage(previewArt);
-                  const content=<><small>0{i+1}</small><strong>{t(id)}</strong>
-                    <svg width="40" height="14" viewBox="0 0 40 14" aria-hidden="true"><path d="M0 7h38m-8-6 8 6-8 6" stroke="currentColor" fill="none"/></svg></>;
-                  return id==='collection' ? <button key={id} onMouseEnter={show} onFocus={show}
-                      onClick={()=>{go(false);setShelf('row');}}>{content}</button> :
-                    <a key={id} href={id==='home'?'#theatre':'#'+id} onMouseEnter={show} onFocus={show}
-                      onClick={()=>{setPanel(null);setShelf('closed');}}>{content}</a>;
-                })}
+              <div className="contents-group">
+                <h3><i>I</i>{t('guide')}</h3>
+                <div>
+                  <a href="#story" {...directoryEntry(people[0].image)}>{t('story')}</a>
+                  <a href="#cast" {...directoryEntry(people[1].image)}>{t('cast')}</a>
+                  <a href="#records" {...directoryEntry(people[2].image)}>{t('records')}</a>
+                  <a href="#evidence" {...directoryEntry(people[3].image)}>{t('evidence')}</a>
+                </div>
               </div>
-              <div className="references">
-                <h3>{t('external')}</h3>
-                {(Object.keys(external) as (keyof typeof external)[]).map(key =>
-                  <LiveLink key={key} id={key} t={t} />)}
+              <div className="contents-group">
+                <h3><i>II</i>{t('create')}</h3>
+                <div>
+                  <a href="#dialogue" {...directoryEntry(people[4].image)}>{t('dialogue')}</a>
+                  <a href="#workshop" {...directoryEntry(people[5].image)}>{t('workshop')}</a>
+                  <a href="#gallery" {...directoryEntry(people[6].image)}>{t('gallery')}</a>
+                  <a href="#audio" {...directoryEntry(people[7].image)}>{t('audio')}</a>
+                  <a href="#archive" {...directoryEntry(people[8].image)}>{t('archive')}</a>
+                </div>
+              </div>
+              <div className="contents-group">
+                <h3><i>III</i>{t('explore')}</h3>
+                <div>
+                  <a href="#theatre" {...directoryEntry(scenes[0].image)}>{t('home')}</a>
+                  <button {...directoryEntry(scenes[1].image)} onClick={()=>{go(false);setShelf('row');}}>{t('collection')}</button>
+                  <a href="#library" {...directoryEntry(people[10].image)}>{t('myLibrary')}</a>
+                  <a href="#credits" {...directoryEntry(people[11].image)}>{t('credits')}</a>
+                </div>
               </div>
             </div>}
             {panel === 'search' && <div className="lookup">
@@ -239,38 +358,42 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
                 <i className="lens" aria-hidden="true"/>
                 <input ref={search} type="search" value={query} onChange={e => {setQuery(e.target.value);previewImage(undefined);}}
                   placeholder={t('query')} aria-label={t('query')} />
-                <small>{results.length}</small>
+                {query && <button className="erase" aria-label={t('clear')} onClick={()=>{
+                  setQuery(''); previewImage(undefined); search.current?.focus();
+                }}><Cross/></button>}
               </div>
-              <div className="results" key={term}>
-                {results.map(entry => <button key={entry.image} onClick={entry.choose}
+              <div className="kinds">
+                {(['any','cast','collection','texts','referencesFilter'] as const).map(kind=>
+                  <button key={kind} aria-pressed={filter===kind}
+                    onClick={()=>{setFilter(kind);previewImage(undefined);}}>
+                    {t(kind)}{kind!=='texts' && kind!=='referencesFilter' && (kind!=='any'||!term) && <sup>{kind==='any' ? matches.length : matches.filter(x=>x.kind===kind).length}</sup>}
+                  </button>)}
+              </div>
+              <div className="results" key={filter+term}>
+                {term && (filter==='any'||filter==='texts'||filter==='referencesFilter') && <div className="found-text">
+                  {protect && prefs.progress<12 && <div className="search-limit">
+                    <span>{t('progressTitle')}</span><Progress prefs={prefs} update={update} t={t}/>
+                  </div>}
+                  <Matches key={term+prefs.progress+protect} term={term} t={t} locale={locale}
+                    scope={filter==='texts'?'story':filter==='referencesFilter'?'refs':'all'}
+                    limit={protect?prefs.progress:12} close={()=>changePanel(null)}/>
+                </div>}
+                {results.map((entry,i) => <button key={entry.image} onClick={entry.choose}
+                    data-kind={entry.kind} data-current={entry===highlighted}
+                    style={{'--tint':entry.tint,'--delay':Math.min(10,i)*24+'ms'} as CSSProperties}
                     onFocus={()=>previewImage(entry.art)} onMouseEnter={()=>previewImage(entry.art)}>
-                  <img src={entry.image} loading="lazy" alt="" />{entry.name}<small>{entry.meta}</small>
+                  <span className="crop"><img src={entry.image} loading="lazy" alt=""/>
+                    <small>{entry.meta}</small>
+                  </span><span>{entry.name}</span>
                 </button>)}
-                {!results.length && <p>{t('none')}</p>}
+                {filter==='texts' && !term && <div className="no-results">{t('findLines')}</div>}
+                {!results.length && filter!=='texts' && !(filter==='referencesFilter' && term) && !(filter==='any' && term) && <div className="no-results"><Star/><p>{t('none')}</p>
+                  <button onClick={()=>{setQuery('');setFilter('any');search.current?.focus();}}>{t('clear')}</button></div>}
               </div>
             </div>}
             {panel === 'settings' && <Settings prefs={prefs} reduced={reduced} t={t} update={update}/>}
-            {panel === 'profile' && <div className="dossier">
-              <h3>{person.name[locale]}</h3>
-              <p>{locale === 'ja' ? person.name.en : person.name.ja}</p>
-              <dl>
-                <dt>{t('prisoner')}</dt><dd>{person.no}</dd>
-                <dt>{t('age')}</dt><dd>{Number(person.age) || '—'}</dd>
-                <dt>{t('birthday')}</dt><dd>{new Intl.DateTimeFormat(locale, {
-                  month: 'long', day: 'numeric',
-                }).format(new Date(2000, month - 1, day))}</dd>
-              </dl>
-              <details className="sources" key={person.id}>
-                <summary>{t('sources')}</summary>
-                <p>{t('bookSource')} · p. {person.bookStart}–{person.bookStart + 1}</p>
-                {person.id === 'Meruru' && <p>{t('meruruAge')}</p>}
-                <p>{t('sourceWarning')}</p>
-                <a href={'https://wiki.biligame.com/manosaba/' + encodeURIComponent(person.name['zh-Hans'])}
-                  target="_blank" rel="noreferrer">BWIKI · {person.name['zh-Hans']} ↗</a>
-                <a href="https://zh.wikipedia.org/wiki/魔法少女的魔女審判#登場人物"
-                  target="_blank" rel="noreferrer">{t('wikipedia')} · 登場人物 ↗</a>
-              </details>
-            </div>}
+            {panel === 'profile' && <Dossier key={person.id} person={person} locale={locale} t={t}
+              onPick={id => { const i = people.findIndex(p => p.id === id); if (i >= 0) { setActor(i); fan.current?.choose(i); } }} />}
           </div>
         </div>}
       </dialog>

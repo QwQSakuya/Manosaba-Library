@@ -1,9 +1,12 @@
+import { NoahTide } from '../features/secrets/NoahTide';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { gsap } from 'gsap';
 import type { Translate } from '../i18n/interface';
 import { languages, type Locale } from '../i18n/interface';
 import type { Preferences } from './preferences';
-import { Progress } from '../features/theatre/Collection';
+import { Progress, Star } from './Chooser';
+import moon from '../../assets/cg/background/Background_017_002.webp?url';
+import sun from '../../assets/cg/background/Background_016_001.webp?url';
 import { people } from '../features/cast/people';
 import { Portrait } from '../features/cast/Cast';
 
@@ -19,7 +22,7 @@ export function useReveal(ref:RefObject<HTMLDialogElement|null>, panel:Panel|nul
         .from('.plate', {clipPath:'inset(0 0 100% 0)',duration:.68})
         .from('.plate-image', {scale:1.09,yPercent:5,duration:1.05,clearProps:'transform'},0)
         .from('.plate-title', {yPercent:26,opacity:0,duration:.62},.12)
-        .from('.entries > *, .preferences > *, .lookup > *', {
+        .from('.contents-group, .preferences > *, .lookup > *', {
           y:18,opacity:0,stagger:.045,duration:.5,clearProps:'opacity,transform'
         },.12);
     },ref);
@@ -51,6 +54,7 @@ export function Plate({panel,index,preview}:{panel:Panel;index:number;preview?:s
     {panel==='profile' ? <div className="plate-card"><Portrait index={index}/></div> :
       <img key={portrait} src={portrait} alt="" className="plate-image" data-landscape={!portrait.includes('Profile_')}/>}
     <div className="plate-title" lang="en">{name}</div>
+    {panel==='profile' && people[index].id==='Noah' && <NoahTide/>}
   </div>;
 }
 
@@ -61,33 +65,40 @@ type SettingsProps = {
   reduced:boolean;
 };
 export function Settings({t,prefs,update,reduced}:SettingsProps) {
-  function choose(id:'theme'|'mode',values:readonly ('dark'|'light'|'full'|'fast')[]) {
-    return <div className="choice" role="group" aria-label={t(id)}>
-      <span>{t(id)}</span>
-      {values.map(v=><button key={v} aria-pressed={prefs[id]===v}
-        onClick={()=>update(v==='dark'||v==='light'?{theme:v}:{mode:v,motion:v==='full'})}>
-        {id==='theme' && <i className={v} aria-hidden="true"/>}{t(v)}
-      </button>)}
-    </div>;
-  }
   function toggle(id:'protect'|'motion') {
     const disabled=id==='motion' && reduced;
     return <button className="switch" role="switch" aria-checked={!disabled && prefs[id]}
       disabled={disabled} onClick={()=>update({[id]:!prefs[id]})}>
-      <span>{t(id)}</span><i aria-hidden="true"/>
+      <span>{t(id)}</span><i aria-hidden="true"><Star/></i>
     </button>;
   }
   return <div className="preferences">
+    <div className="choice themes" role="group" aria-label={t('theme')}>
+      <span>{t('theme')}</span>
+      {(['dark','light'] as const).map(theme =>
+        <button key={theme} aria-pressed={prefs.theme===theme} onClick={()=>update({theme})}>
+          <img src={theme==='dark' ? moon : sun} alt=""/>
+          <span><i className={theme} aria-hidden="true"/>{t(theme)}</span><Star/>
+        </button>)}
+    </div>
     <div className="choice language" role="group" aria-label={t('language')}>
       <span>{t('language')}</span>
       {Object.entries(languages).map(([id,label])=>
         <button key={id} lang={id} aria-pressed={prefs.locale===id} onClick={()=>update({locale:id as Locale})}>{label}</button>)}
     </div>
-    {choose('theme',['dark','light'])}
-    {choose('mode',['full','fast'])}
+    <div className="choice modes" role="group" aria-label={t('mode')}>
+      <span>{t('mode')}</span>
+      {(['full','fast'] as const).map(mode=><button key={mode} aria-pressed={prefs.mode===mode}
+        onClick={()=>update({mode,motion:mode==='full'})}>
+        <svg viewBox="0 0 28 22" width="24" height="20" stroke="currentColor" fill="none" aria-hidden="true">
+          {mode==='full'?<path d="M7 19l-4 1L0 5l6-1m15 15 4 1 3-15-6-1M8 1h12v18H8zM11 10l3-5 3 5-3 5z"/>:
+            <path d="M2 4h4m4 0h16M2 11h4m4 0h16M2 18h4m4 0h16"/>}
+        </svg>{t(mode)}
+      </button>)}
+    </div>
     {toggle('motion')}
     {reduced && <p>{t('systemMotion')}</p>}
     {toggle('protect')}
-    {prefs.protect && <><Progress t={t} prefs={prefs} update={update}/><p>{t('protectHint')}</p></>}
+    {prefs.protect && <div className="bookmark"><Progress t={t} prefs={prefs} update={update}/><p>{t('protectHint')}</p></div>}
   </div>;
 }

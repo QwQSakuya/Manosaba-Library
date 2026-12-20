@@ -11,6 +11,7 @@ export function mountFan(rack: HTMLElement, initial: number, select: (n: number)
   let goal = initial;
   let active = initial;
   let last = started;
+  let programmatic=false;
   let frame = 0;
   let width = 1;
   let spacing = 1;
@@ -29,17 +30,18 @@ export function mountFan(rack: HTMLElement, initial: number, select: (n: number)
 
   function draw(now: number) {
     frame = 0;
-    const dt = Math.max(0, Math.min(48, now - last));
+    const dt = now-last>100 ? 16 : Math.max(0, Math.min(48, now - last));
     last = now;
     const elapsed = Math.min(1, Math.max(0, (now - started) / 990));
     const spread = animate ? 1 - (1 - elapsed) ** 4 : 1;
     // The open dossier belongs to the face that was selected at click time.
     if (document.querySelector('dialog[open]')) {
-      goal = position = Math.round(position);
+      goal = position = programmatic ? goal : Math.round(position);
       hover = tilt = 0;
       drag = null;
     }
-    const decay = drag ? 26 : wheeling ? 64 : 106;
+    programmatic=false;
+    const decay = drag ? 20 : wheeling ? 78 : 94;
     position += (goal - position) * (1 - Math.exp(-dt / decay));
     tilt += (hover - tilt) * (1 - Math.exp(-dt / 85));
     if (!animate || Math.abs(goal - position) < .003) {
@@ -58,8 +60,11 @@ export function mountFan(rack: HTMLElement, initial: number, select: (n: number)
       const away = Math.abs(delta);
       const focus = Math.max(0, 1 - away);
       const k = delta * spread;
-      card.style.visibility = away > 6.2 ? 'hidden' : 'visible';
-      card.style.zIndex = String(100 - Math.round(away * 10));
+      const visibility=away>6.2?'hidden':'visible';
+      if(card.style.visibility!==visibility) card.style.visibility=visibility;
+      if(visibility==='hidden') return;
+      const z=String(100-Math.round(away*2));
+      if(card.style.zIndex!==z) card.style.zIndex=z;
       const x = k * spacing * (1 - .015 * Math.abs(k));
       const y = width * (.105 * Math.abs(k) + .014 * k * k + .38 * (1 - spread) - focus * tilt * .035);
       const angle = k * 8 - (1 - spread) * 13 + focus * tilt * 1.6;
@@ -86,6 +91,7 @@ export function mountFan(rack: HTMLElement, initial: number, select: (n: number)
     wake();
   }
   function choose(index: number) {
+    programmatic=true;
     step(distance(index - Math.round(goal)));
   }
   window.addEventListener('keydown', event => {
@@ -95,30 +101,36 @@ export function mountFan(rack: HTMLElement, initial: number, select: (n: number)
   }, { signal });
 
   let previousWheel = -Infinity;
+  let previousStep = -Infinity;
   let direction = 0;
   let accumulated = 0;
-  rack.addEventListener('wheel', event => {
-    if (event.ctrlKey || drag) return;
+  // Keep the same cadence as the theatre. Anchor each tick to the target,
+  // so the next notch can arrive while the previous turn is still easing.
+  (rack.parentElement ?? rack).addEventListener('wheel', event => {
+    if (event.ctrlKey || event.metaKey || drag || document.querySelector('dialog[open]')) return;
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
     if (!delta) return;
     event.preventDefault();
     const sign = Math.sign(delta);
-    const fresh = event.timeStamp - previousWheel > 135 || direction !== sign;
+    const reversed = direction !== sign;
+    if (event.timeStamp - previousWheel > 140 || reversed) accumulated=0;
     direction = sign;
     previousWheel = event.timeStamp;
-    accumulated = (fresh ? 0 : accumulated) + delta * (event.deltaMode ? 32 : 1);
-    if (Math.abs(accumulated) < (fresh ? 12 : 78)) return;
-    accumulated = 0;
-    // A burst of wheel events should not queue turns past the visible face.
-    goal = sign > 0 ? Math.floor(position + .12) + 1 : Math.ceil(position - .12) - 1;
-    hover = 0;
-    wheeling = true;
+    accumulated += delta * (event.deltaMode ? 34 : 1);
+    if (Math.abs(accumulated)<52 || (!reversed && event.timeStamp-previousStep<95)) return;
+    previousStep=event.timeStamp;
+    accumulated=0;
+    const base = reversed || Math.abs(goal-position)>1.4 ? Math.round(position) : goal;
+    goal = base + sign;
+    hover=0;
+    wheeling=true;
     wake();
   }, { passive: false, signal });
 
   rack.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !event.isPrimary) return;
     suppressClick = false;
+    wheeling = false;
     hover = 0;
     drag = {
       id: event.pointerId, startX: event.clientX, startPosition: position,
@@ -128,7 +140,7 @@ export function mountFan(rack: HTMLElement, initial: number, select: (n: number)
 
   rack.addEventListener('pointermove', event => {
     if (!drag) {
-      hover = Number(animate && event.pointerType === 'mouse' &&
+      hover = Number(!wheeling && animate && event.pointerType === 'mouse' &&
         event.target instanceof Element && !!event.target.closest('.selected'));
       if (hover !== tilt) wake();
       return;

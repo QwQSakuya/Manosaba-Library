@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Translate } from '../../i18n/interface';
 import notice from '../../../assets/audio/sfx/Common/Sfx_Common_001 Notice1.ogg?url';
 import gun from '../../../assets/audio/sfx/Scenario/Sfx_Scenario_038 Gun fire.ogg?url';
+import picture from '../../../assets/egg-fubuki.jpg?url';
 
 // Keep the original destinations until the new gallery has its own wake-up view.
 const wakeUp = 'https://manosaba-library.com/gallery.html?open=Still_330_001&wakeup=1';
@@ -15,7 +16,7 @@ function useSound() {
     sound.current?.pause();
     const audio = new Audio(url);
     sound.current = audio;
-    void audio.play().catch(() => { /* The visual cue also works offline. */ });
+    void audio.play().catch(() => { /* Audio may be offline. */ });
   };
 }
 
@@ -28,6 +29,7 @@ export function useSecrets(animate: boolean) {
     let last = 0;
     function key(event: KeyboardEvent) {
       if (event.altKey || event.metaKey || event.ctrlKey || event.repeat ||
+          (event.target instanceof HTMLElement && event.target.closest('textarea,input,[contenteditable]')) ||
           document.querySelector('dialog[open], main[inert]')) {
         progress = 0;
         return;
@@ -76,12 +78,33 @@ export function useSecrets(animate: boolean) {
   return { knock, shot };
 }
 
-export function Butterflies({ t }: { t: Translate }) {
+export function Butterflies({ animate, t }: { animate: boolean; t: Translate }) {
+  const [lit, setLit] = useState(false);
   const play = useSound();
+  useEffect(() => {
+    function dismiss(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
+        setLit(false);
+      }
+    }
+    window.addEventListener('keydown', dismiss);
+    return () => {
+      window.removeEventListener('keydown', dismiss);
+    };
+  }, []);
+  function reveal() {
+    play(voice);
+    setLit(true);
+  }
   return <>
-    <button className="moth first" aria-label={t('butterfly')} onClick={()=>play(voice)}>
+    <button className="moth first" aria-label={t('butterfly')} data-lit={lit} onClick={reveal}>
       <svg viewBox="0 0 120 90" aria-hidden="true"><use href="#butterfly" /></svg>
     </button>
     <svg className="moth second" viewBox="0 0 120 90" aria-hidden="true"><use href="#butterfly" /></svg>
+
+    {lit && <div className={animate ? 'souvenir bounce' : 'souvenir'}>
+      <button onClick={() => play(voice)} aria-label={t('replay')}><img src={picture} alt="" /></button>
+      <button className="dismiss" aria-label={t('close')} onClick={() => setLit(false)}>×</button>
+    </div>}
   </>;
 }

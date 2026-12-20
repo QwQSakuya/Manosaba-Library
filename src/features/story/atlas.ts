@@ -45,6 +45,21 @@ export function volumes(acts: Act[]) {
 }
 export type Volume = ReturnType<typeof volumes>[number];
 
+// Timeline order places attached outcomes immediately after their source.
+export function chronology(books:Volume[], limit:number) {
+  return books.flatMap(v=>{
+    if(v.progress>limit) return [];
+    return v.list.flatMap((node,i)=>{
+      const events = [{v,node,index:i,lead:i===0,fork:0}];
+      v.branches.forEach((branch,j)=>{
+        if(branch.parentId===node.id)
+          events.push({v,node:branch,index:v.list.length+j,lead:false,fork:events.length});
+      });
+      return events;
+    });
+  });
+}
+
 export function volumeAt(books:Volume[], place:Place) {
   return books.find(v => v.act.id === place.act && (v.section.id === place.node ||
     v.list.some(n => n.id === place.node) || v.branches.some(n => n.id === place.node)))
@@ -57,6 +72,13 @@ export function adjacent(books:Volume[], book:Volume, delta:number, chapters:num
   while (books[i]?.phase === 'bad' && book.phase !== 'bad') i += delta;
   const to = books[i];
   return to?.act === book.act && to.progress <= chapters ? to : undefined;
+}
+
+// Reading can pass from Act I to Act II. The illustrated scroll stays inside its act.
+export function nextReadingVolume(books:Volume[], book:Volume, limit:number) {
+  if (book.phase==='bad') return;
+  const next=books.slice(books.indexOf(book)+1).find(v=>v.phase!=='bad');
+  return next && next.progress<=limit ? next : undefined;
 }
 
 export function advance(books:Volume[], place:Place, delta:number, chapters:number):Place {
