@@ -61,6 +61,9 @@ test('Library replaces the last legacy workshop exit with #workshop and has no e
   assert.doesNotMatch(source, /gallery\.html#workshop/);
   assert.doesNotMatch(source, /LiveLink/);
   assert.match(source, /t\('libraryWings'\)/);
+  const workshop = readFileSync(new URL('../src/features/workshop/Workshop.tsx', import.meta.url), 'utf8');
+  assert.match(workshop, /https:\/\/r2\.manosaba-library\.com\/web\/chara\//);
+  assert.match(workshop, /image\.crossOrigin = 'anonymous'/);
   const gallery = readFileSync(new URL('../src/features/gallery/Gallery.tsx', import.meta.url), 'utf8');
   assert.match(gallery, /href="#workshop"/);
 });

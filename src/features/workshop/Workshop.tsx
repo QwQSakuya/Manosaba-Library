@@ -8,7 +8,8 @@ import {
 } from './workshop-logic';
 import './workshop.css';
 
-const BASED = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'chara/';
+// The workshop's source assets live on R2; the bucket's CORS policy allows this site.
+const BASED = 'https://r2.manosaba-library.com/web/chara/';
 const SCALE = 100;
 const PAD = 250;
 
@@ -19,12 +20,13 @@ function nameFromHash() {
   try { return decodeURIComponent(match[1].split('/')[0]); } catch { return ''; }
 }
 function assetUrl(character: string, file: string) {
-  return BASED + encodeURIComponent(character) + '/' + file.split('/').map(encodeURIComponent).join('/');
+  return BASED + encodeURIComponent(character) + '/' + file.split('/').map(encodeURIComponent).join('/') + '?v=20261220a';
 }
 function cleanFrameName(name: string) { return name.replace(/\?+\s*/g, '').trim() || name; }
 function loadImage(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
+    image.crossOrigin = 'anonymous';
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error(src));
     image.src = src;
@@ -61,7 +63,7 @@ export default function Workshop({ t }: { t: Translate }) {
   useEffect(() => {
     let cancelled = false;
     setIndexError(false);
-    fetch(BASED + 'index.json')
+    fetch(BASED + 'index.json?v=20261220a')
       .then(response => { if (!response.ok) throw new Error(String(response.status)); return response.json() as Promise<CharaSummary[]>; })
       .then(list => {
         if (cancelled) return;
@@ -87,7 +89,7 @@ export default function Workshop({ t }: { t: Translate }) {
     remembered.current.clear();
     setLoading(true); setManifestError(false); setManifest(null); setPicks(null); setVisible({});
     setMaskHidden(true); setFrameFile(''); setReady(false); setDrawError(false); setExportError(false);
-    fetch(BASED + encodeURIComponent(charName) + '/manifest.json')
+    fetch(BASED + encodeURIComponent(charName) + '/manifest.json?v=20261220a')
       .then(response => { if (!response.ok) throw new Error(String(response.status)); return response.json() as Promise<CharacterManifest>; })
       .then(data => {
         if (cancelled) return;
