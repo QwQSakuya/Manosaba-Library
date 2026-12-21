@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { volumes, illustrate, parse, link, advance, volumeAt } from '../src/features/story/atlas.ts';
-import { responses, stillAt } from '../src/features/story/transcript.ts';
+import { debate } from '../src/features/story/trial.ts';
+import { stillAt } from '../src/features/story/transcript.ts';
 import { firstSpeaker, heading } from '../src/features/story/captions.ts';
 
 const read = name => JSON.parse(readFileSync(new URL('../dist/' + name + '.json', import.meta.url), 'utf8'));
@@ -46,9 +47,9 @@ test('trial covers, visible dialogue and alternative response ranges match every
     const chapter = read(key);
     const media = read(key+'.media').scripts;
     for (const node of chapter.nodes.filter(n=>n.dialogue)) {
-      const { positions, hide, answers } = responses(node, chapter);
-      count += positions.size;
-      assert.ok(hide.size < node.dialogue.length);
+      const graph = debate(node, media[node.id]);
+      count += new Set(node.dialogue.map(l=>l.label)).size;
+      assert.ok(graph.testimony.length > 0);
       assert.ok(media[node.id].voices && media[node.id].events);
       if (!node.id.startsWith('Common') && node.parentId !== 'A1C1' && !node.id.startsWith('0101Bad')) {
         assert.ok(heading(node.id),node.id);
@@ -60,7 +61,8 @@ test('trial covers, visible dialogue and alternative response ranges match every
         for (const item of node.trialChoices ?? []) {
           if (item.id === 'Common_Return') continue;
           choices++;
-          assert.ok(answers.some(a=>a.id===item.id));
+          const result = Object.keys(media[node.id].routes).map(state=>debate(node,media[node.id],+state).replies.get(item.id)).find(Boolean);
+          assert.ok(result && result.start >= 0, item.id);
         }
       }
       for (const edge of act.edges.filter(e=>e.from===node.id && e.kind==='choice')) {

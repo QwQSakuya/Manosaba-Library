@@ -18,7 +18,7 @@ GitHub Pages 子路徑建置可在 PowerShell 設定 $env:SITE_BASE = '/Manosaba
 
 ## 立繪工坊素材
 
-工坊直接從 https://r2.manosaba-library.com/web/chara/ 讀取索引、清單和圖層。測試使用倉庫內 tests/fixtures 的資料，無需建立本機 public/chara/ 鏡像。
+正式站工坊直接從 https://r2.manosaba-library.com/web/chara/ 讀取索引、清單和圖層。本機透過 `npm run dev` 或 `npm run preview` 使用 localhost 或 127.0.0.1 時，由 Vite 轉送 `/web/chara/` 到同一個公開目錄。需要網路連線，一般靜態檔案伺服器不提供這個轉送。測試使用倉庫內 tests/fixtures 的資料，無需建立本機 public/chara/ 鏡像。
 
 ## 驗收
 

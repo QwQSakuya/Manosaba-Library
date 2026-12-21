@@ -1,4 +1,8 @@
 export type Answer = {
+  parentChoice?:string|null;
+  requiresChoice?:string|null;
+  isSpecial?:boolean;
+  kind?:string;
   isCorrect: boolean | 'neutral' | null;
   resultRange?: string[] | null;
   evidence?: string;
@@ -8,50 +12,31 @@ export type Answer = {
   childBranches?: Answer[];
   badEndId?: string;
 };
-export type Line = {label: string; text: string; speaker: string};
+export type Line = {label: string; text: string; speaker: string; objectionLinks?:{id:string;text:string}[]};
 export type Script = {id:string; dialogue:Line[]; choices:{text:string;isBadEnd:boolean}[];
   trialChoices?: {id:string;text:string}[]};
 export type Chapter = {
   nodes: Script[];
   annotations: Record<string,Answer>;
-  objections: Record<string,{label:string;targets:string[]}[]>;
+  objections: Record<string,{label:string;optionId?:string;targets:string[]}[]>;
 };
+export type Cue = {label:string;cursor:number;progress:number;voice?:string;
+  events:Media['events'];values:{preview?:string;trigger?:string}};
 export type Media = {
+  routes?:import('./trial').Routes;
+  debate?:{layout:Record<string,[number,number,number]>;buttons:Record<string,string>;offsets:Record<string,number>};
+  cues?:Cue[];
   voices: Record<string, {path:string}>;
   events: {channel?:string; ref:unknown; cursor:number; op?:string; files?:unknown}[];
 };
-export function responses(node: Script, chapter: Chapter) {
-  const positions = new Map(node.dialogue.map((l,i) => [l.label,i]));
-  const hide = new Set<number>();
-  const answers: {id:string; name:string; answer: Answer; start:number}[] = [];
-  function visit(id:string, name:string, answer: Answer, wrong:boolean) {
-    if (!answer) return;
-    const [from,to] = answer.resultRange ?? [];
-    const start = positions.get(from);
-    const end = positions.get(to);
-    const omit = wrong || answer.isCorrect === false;
-    if (omit && start != null && end != null) {
-      for (let i=start; i<=end; i++) hide.add(i);
-    }
-    answers.push({ id, name, answer, start:start ?? -1 });
-    for (const part of [...answer.witnessBranches ?? [], ...answer.evidenceBranches ?? [], ...answer.childBranches ?? []]) {
-      visit(id, part.witness || part.evidence || name, part, omit);
-    }
+export function linkedText(line:Line,media:Media){
+  let raw=line.text;
+  for(const link of [...line.objectionLinks??[]].reverse()){
+    const start=media.debate?.offsets[link.id];
+    if(start==null||!raw.startsWith(link.text,start))continue;
+    raw=raw.slice(0,start)+'<link="'+link.id+'">'+link.text+'</link>'+raw.slice(start+link.text.length);
   }
-  for (const item of node.trialChoices ?? []) {
-    visit(item.id, item.text, chapter.annotations[item.id], false);
-  }
-  // A wrong reply's range can overlap a correct evidence/witness range
-  // (0101Trial07 and two 0102 trials). Explicit correct ranges stay readable
-  // so main-path reading never loses its own answer.
-  for (const { answer } of answers) {
-    if (answer.isCorrect !== true) continue;
-    const [from,to] = answer.resultRange ?? [];
-    const start = positions.get(from), end = positions.get(to);
-    if (start == null || end == null) continue;
-    for (let i=start; i<=end; i++) hide.delete(i);
-  }
-  return { hide, answers, positions };
+  return raw;
 }
 export function stillAt(media: Media, index: number) {
   return visualAt(media, index).still;
@@ -109,4 +94,18 @@ export function soundAt(media: Media, index: number): SoundAt {
     .filter(event => event.cursor === index && (event.channel === 'sfx' || event.op === 'PlaySfxModified'))
     .flatMap(event => soundFiles(event.files));
   return { music, musicCue, ambient, effects };
+}
+
+export function withCues(source:Media,progress:number):Media {
+  if(!source.cues)return source;
+  const cues=source.cues.filter(c=>c.progress<=progress);
+  const voices={...source.voices};
+  const effects=new Set<number>();
+  for(const cue of cues){
+    if(cue.voice)voices[cue.label]={path:cue.voice};
+    if(cue.events.some(e=>e.channel==='sfx'))effects.add(cue.cursor);
+  }
+  const events=source.events.filter(e=>!effects.has(e.cursor)||e.channel!=='sfx')
+    .concat(cues.flatMap(c=>c.events)).sort((a,b)=>a.cursor-b.cursor);
+  return {...source,events,voices,cues};
 }

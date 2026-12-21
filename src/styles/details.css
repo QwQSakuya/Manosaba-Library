@@ -1,0 +1,212 @@
+/* Reading, finding and filing a line share one margin. */
+main .search-limit { justify-content:space-between; gap:12px; margin:0 0 1.6svh; padding:0 0 1.2svh; border-bottom:1px solid var(--line); flex:none }
+.search-limit>span { line-height:1.6 }
+.search-limit .progress-select { flex-shrink:0; min-height:38px }
+.lookup-entry { grid-column:1/-1; display:grid; gap:1rem; padding-block:5svh; font:500 clamp(23px,2.4vw,44px) var(--serif) }
+.lookup-entry a:hover { color:var(--brass) }
+main .text-hits>a { transition:background .28s,color .28s; padding-inline:10px }
+main .text-hits>a:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--brass) 8%,transparent) }
+main .text-hits .hit-status { text-wrap:pretty; line-height:1.7 }
+main .settings .plate-image { transition:filter .55s; filter:saturate(.78) brightness(.74) }
+main[data-theme=light] .settings .plate-image { filter:brightness(1.16) saturate(.92) }
+main .preferences .themes button { overflow:hidden }
+main .preferences .themes img { transition:scale .62s var(--turn),opacity .45s }
+main .preferences .themes button:hover img { scale:1.05 }
+main .contents-group a,main .contents-group button { transition:color .24s,translate .4s var(--turn) }
+main .contents-group :is(a,button):is(:hover,:focus-visible) { translate:6px 0 }
+main .settings .preferences .language button, main .lookup .kinds button { min-height:42px }
+main .lock-copy .map-entry { display:flex; min-height:46px; gap:18px; align-items:center; color:var(--ink); font:500 clamp(17px,1.4vw,24px) var(--serif); letter-spacing:.04em }
+main .lock-copy .map-entry small { color:var(--brass); font:550 14px var(--ui) }
+.map-entry svg { transition:translate .3s }
+.map-entry:hover svg { translate:0 4px }
+main .lock-copy p { margin:.7em 0; color:var(--dim) }
+main .lock-copy .archive-entry { margin-top:12px }
+main .atlas .line-source { flex-wrap:wrap; row-gap:0 }
+main .atlas .line-source .source-toggle,.note-saved { min-height:35px; font:500 13px var(--ui); line-height:1.5 }
+.note-saved,.personal-note-target a { color:var(--brass) }
+main dialog.margin-note { width:min(560px,92vw); height:auto; max-height:86dvh; padding:0; margin:auto; border:1px solid var(--line); background:var(--paper); color:var(--ink); text-align:left; overflow:auto }
+main dialog.margin-note::backdrop { background:#09050c99; backdrop-filter:blur(8px) }
+.margin-note form { padding:clamp(20px,3.5vw,46px); text-align:left; font:500 15px/1.7 var(--ui) }
+.margin-note form>div { display:flex; align-items:center; justify-content:space-between; color:var(--brass) }
+.margin-note blockquote { font:500 clamp(16px,1.45vw,22px)/1.85 var(--serif); margin:1em 0 1.4em; max-height:22svh; overflow:auto }
+.margin-note button { min-height:44px; min-width:44px; color:var(--brass) }
+.margin-note textarea { font:400 17px/32px var(--serif); width:100%; resize:vertical; border:none; color:var(--ink); background:repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px); padding:0 4px }
+.margin-note form>button { display:block; margin:18px 0 0 auto }
+.margin-note button:disabled { opacity:.45 }
+main .audio-tabs { flex-wrap:wrap }
+main .record-index,main .raw-original { font:500 14px/1.6 var(--ui); color:var(--brass); min-height:40px; display:inline-flex; align-items:center; margin-left:auto }
+main .raw-original { min-height:28px }
+main .record-index:hover, main .raw-original:hover { text-decoration:underline; text-underline-offset:5px }
+main .audio-sfx-grid button { transition:color .25s,background .32s }
+main .audio-sfx-grid button:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--brass) 6%,transparent) }
+main:has(.wing-nav) .gallery-cats { align-items:center; padding-block:12px; gap:0 20px; }
+main:has(.wing-nav) .gallery-cats button { min-height:41px; padding-inline:1px; font-size:clamp(14px,1.06vw,21px); color:var(--dim) }
+main:has(.wing-nav) .gallery-cats button[aria-pressed=true] { color:var(--brass); box-shadow:inset 0 -1px }
+main .gallery-missing { font:500 13px/1.5 var(--ui); color:var(--dim); margin:0 0 22px }
+main .gallery-copy strong,main .evidence-card-copy strong { font-size:clamp(15px,1.18vw,21px) }
+main .workshop-stage canvas { transition:opacity .34s var(--turn) }
+main .face-options button { transition:box-shadow .3s,background .3s }
+main .face-options button img { transition:scale .45s var(--turn) }
+main .face-options button:is(:hover,:focus-visible) img { scale:1.12 }
+main .face-options button[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--brass) }
+main .darkroom canvas { transition:opacity .26s }
+main .proof-line .rail-steps button { min-height:38px; min-width:36px; font-size:21px }
+main .export-tools button,main .workshop-download { transition:background-color .27s,color .27s,box-shadow .35s }
+main :is(.export-tools button:first-child,.workshop-download):enabled:hover { box-shadow:inset 0 0 0 2px var(--paper),inset 0 0 0 3px var(--brass) }
+main :is(.audio-search,.gallery-search,.records-search,.evidence-search):focus-within { border-color:var(--brass) }
+@media(min-width:1100px) {
+ main .audio-tabs .record-index { padding-right:8px }
+ main .records-index button { min-height:40px }
+}
+@media(max-width:760px) {
+ main .search-limit { font-size:12px }
+ main .audio-tabs button { padding-inline:8px }
+ main .record-index { font-size:12px }
+ main .lock-copy .map-entry { min-height:40px }
+ main .lock-copy p { margin:3px 0 }
+ main .gallery-cats button { white-space:nowrap }
+ main .archive-page .archive-search,.archive-toolbar { min-width:0 }
+ main .lookup .query input { font-size:16px }
+}
+@media(max-height:520px) and (orientation:landscape) {
+ main .lock-copy { top:var(--head); transform:none; bottom:0; width:85%; overflow:auto; padding-bottom:16px }
+ main .lock-copy h1 { font-size:clamp(32px,10svh,55px); margin:.15em 0 }
+ main .lock-copy h1 br { display:none }
+ main .lock-copy h1 i { margin-right:.2em }
+ main .lock-copy .archive-entry { flex-direction:row; margin-top:0 }
+}
+@media(prefers-reduced-motion:no-preference) {
+ main[data-motion=on][data-mode=full] :is(.gallery-masonry,.face-options,.personal-note-form,.lookup-entry,.atlas.locked .lock-copy>*):not([data-leaving]) { animation:ink-up .44s var(--turn) backwards }
+ main[data-motion=on][data-mode=full] .gallery-frame img { transition:scale .68s var(--turn),filter .35s }
+ main[data-motion=on][data-mode=full] .gallery-card:hover img { scale:1.04 }
+ main[data-motion=on][data-mode=full] .atlas.reading .book-body:not([data-leaving]) { animation:ink-up .35s var(--turn) backwards }
+}
+main:is([data-mode=fast],[data-motion=off]) :is(.vault,.archive-page,.spread,.atlas,.script-room,.atelier-settings,.gallery-page,.audio-page,.personal-page) * { animation-duration:.001ms!important; transition-duration:.001ms!important; scroll-behavior:auto!important }
+main .studio-tools .studio-history { display:flex; gap:10px; align-items:center; color:inherit; pointer-events:auto }
+main .studio-history button { width:auto; min-height:40px; padding:4px; font:550 13px var(--ui); text-shadow:0 1px 6px #100c13aa }
+main .studio-history button:enabled:hover,main .proof-open { color:var(--brass) }
+main .studio-history button:disabled { opacity:.56 }
+main dialog.proof-view { margin:auto; width:100vw; height:100dvh; max-height:none; max-width:none; padding:4vw; border:none; background:#0d0910ef; color:#fff4e4; cursor:zoom-out }
+main dialog.proof-view[open] { display:grid; place-items:center }
+main dialog.proof-view button { display:grid; place-items:center; position:absolute; top:14px; right:14px; width:44px; height:44px; background:#100a13aa; border-radius:50% }
+main .proof-view canvas { width:100%; max-height:90svh; object-fit:contain }
+main .proof-open { min-height:40px; margin-right:auto }
+main .atlas .line-source .source-toggle { margin-right:1.25em }
+main .personal-note-target a:hover { text-decoration:underline; text-underline-offset:4px }
+main .personal-note-target { overflow-wrap:anywhere }
+main .archive-imprint a { color:#fff4e1 }
+@media(max-width:460px){
+ main .darkroom+.proof-line { flex-wrap:wrap; gap:4px 12px }
+ main .proof-line .turns { margin-left:auto }
+ main .studio-tools .studio-history {gap:2px}
+ main .studio-history button {font-size:12px}
+}
+
+/* The visible shelf stays short. Open the contact sheet to compare every collection. */
+main:has(.wing-nav) .gallery-cats>button.gallery-browse {
+  display:flex; align-items:center; gap:12px; margin-left:auto; color:var(--brass);
+}
+main .chooser[data-kind=gallery] .chooser-inner { width:min(90vw,1140px); padding:4svh 0 7svh }
+main .chooser[data-kind=gallery] h2 { margin:2svh 0 4svh }
+.gallery-shelves { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(16px,2.6svh,34px) 2vw; margin-bottom:3svh }
+main:has(.wing-nav) .gallery-cats .gallery-shelves button {
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; text-align:left; padding:0 0 7px; align-items:baseline;
+  font:500 clamp(15px,1.3vw,23px)/1.4 var(--serif); color:var(--ink); letter-spacing:.04em; white-space:normal; border-bottom:1px solid var(--line);
+}
+.gallery-shelves img { width:100%; grid-column:1/-1; height:clamp(68px,10svh,150px); object-fit:cover; object-position:50% 32%; background:radial-gradient(#504048,#231a23); filter:saturate(.78); transition:filter .45s }
+.gallery-shelves small { font:500 13px var(--ui); color:var(--brass) }
+main:has(.wing-nav) .gallery-cats .gallery-shelves button[aria-pressed=true] { border-color:var(--brass); color:var(--brass) }
+.gallery-shelves button:is(:focus-visible,:hover,[aria-pressed=true]) img { filter:saturate(1.1) brightness(1.08) }
+main .gallery-cats .gallery-browse[aria-expanded=true] .angle { rotate:180deg }
+main .gallery-toolbar { margin-top:1.4svh }
+main .gallery-cats { margin-top:2px }
+main .gallery-search input::placeholder { color:var(--dim) }
+main .cabinet-title,.salon-title { transition:opacity .35s }
+main .evidence-card-copy strong { font-size:clamp(15px,1.15vw,22px) }
+main .evidence-card-copy small { display:block; color:var(--dim) }
+main .evidence-act-tabs button,main .evidence-chapter-tabs button { min-height:40px }
+main .archive-row .archive-path { word-break:break-word }
+main .archive-path strong { font-variant-numeric:tabular-nums }
+@media(max-width:760px){
+ .gallery-shelves { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 14px }
+ main:has(.wing-nav) .gallery-cats .gallery-shelves button { font-size:15px; gap:8px 4px }
+ main:has(.wing-nav) .gallery-cats { column-gap:15px; padding:6px 0 0 }
+ main .gallery-masonry { margin-top:15px }
+ main .contact-strip { height:clamp(82px,25vw,160px); margin-top:10px }
+ main .salon-links { margin:0; gap:0 18px }
+ main .salon-title .salon-links a { letter-spacing:.02em }
+ main .gallery-search { min-width:0 }
+ main .gallery-toolbar { gap:8px }
+ main .gallery-cats>button:nth-child(4):not([aria-pressed=true]) { display:none }
+ main .gallery-cats:has(>button:nth-child(4)[aria-pressed=true])>button:nth-child(3) { display:none }
+ main .cabinet-title>div:first-child { width:59% }
+ main .exhibit-tray { width:37% }
+ main .evidence-act-tabs { flex-wrap:wrap }
+ main .record-head:before { opacity:.69 }
+}
+@media(max-width:530px) {
+ main:lang(en) .gallery-cats>button:nth-child(3):not([aria-pressed=true]),
+ main:lang(en) .gallery-cats:has(>button:nth-child(n+3)[aria-pressed=true])>button:nth-child(2) { display:none }
+ main:lang(en) .gallery-cats>button.gallery-browse { font-size:13px;gap:6px }
+}
+@media(max-width:400px) {
+ main[data-page]:has(.wing-nav) header .brand-name { font-size:17px }
+ main[data-page]:has(.wing-nav) header .brand img { width:32px }
+ main[data-page]:has(.wing-nav) header .brand { gap:5px }
+ main:has(.wing-nav) .tools { gap:0 }
+ main:has(.wing-nav) .tools button { width:38px; min-height:44px }
+ main:has(.wing-nav) .gallery-cats { column-gap:12px }
+ main:has(.wing-nav) .gallery-cats>button { font-size:13px }
+ main .gallery-cats>button sup { display:none }
+}
+@media(max-width:359px) {
+ main[data-page]:has(.wing-nav) header .brand .brand-icon { width:34px; }
+ main[data-page]:has(.wing-nav) header .brand .brand-icon img { max-width:100%; height:auto; }
+ main[data-page]:has(.wing-nav) header .brand-name { font-size:15px }
+ main[data-page]:has(.wing-nav) header .brand img { width:28px }
+ main[data-page]:has(.wing-nav) header .brand { gap:4px }
+ main:has(.wing-nav) .gallery-cats { column-gap:10px }
+ main .gallery-cats>button:nth-child(3):not([aria-pressed=true]),
+ main .gallery-cats:has(>button:nth-child(n+3)[aria-pressed=true])>button:nth-child(2) { display:none }
+}
+@media(max-width:520px), (min-width:761px) and (max-width:900px) {
+ main .reading .book-tools:has(details):lang(en) {
+    display:grid; grid-template-columns:1fr auto auto; grid-template-rows:42px 42px; height:88px; gap:0 16px; font-size:14px;
+ }
+ main .reading .book-tools:has(details):lang(en) .script-switch { justify-self:start }
+ main .reading .book-tools:has(details):lang(en)>button[aria-pressed] { grid-area:2/1; justify-self:start }
+ main .reading .book-tools:has(details):lang(en) details { grid-area:2/2/3/4; justify-self:end }
+ main .reading .book-tools:has(details):lang(en) .line-count { font-size:13px }
+ main .reading .book-tools:has(details):lang(en) .line-count i { margin-inline:5px }
+ main .reading .book-tools:has(details):lang(en) .play-entry { font-size:14px; gap:8px }
+ main .reading .book-tools:has(details):lang(en)~.transcript { top:88px }
+}
+
+main .evidence-act-tabs { flex-wrap:wrap; max-width:100% }
+main .evidence-chapter-tabs button { min-height:38px }
+main .evidence-chapter-tabs button[disabled] { opacity:.45; cursor:default }
+@media(max-width:440px) {
+ main .evidence-act-tabs { width:100%; justify-content:space-between }
+ main .evidence-act-tabs button { padding:10px 3px; letter-spacing:0; min-height:44px; }
+ main .evidence-act-tabs sup { margin-left:2px }
+ main .evidence-chapter-tabs { gap:0 12px }
+ main .evidence-chapter-tabs button { padding:5px 0 }
+}
+@media(max-width:820px) {
+ main .portrait-desk .workshop-stage { top:12% }
+ main .portrait-desk .studio-tools { top:0; left:4%; right:4% }
+ main .portrait-desk .studio-history { margin-left:auto; margin-right:6% }
+ main .studio-history button { min-height:44px }
+}
+@media(max-width:359px) {
+ main .portrait-desk .studio-history { margin-right:3%; }
+ main .studio-tools .portrait-zoom { gap:5px }
+}
+@media(prefers-reduced-motion:no-preference){
+ main[data-mode=full][data-motion=on] .records-jump::after { transition:rotate .33s var(--turn) }
+ main[data-mode=full][data-motion=on] .evidence-chapter-tabs { animation:ink-up .38s var(--turn) backwards }
+}
+.gallery-shelves [data-collection=profile] { object-position:center 17% }
+.gallery-shelves [data-collection=misc] { object-fit:contain; padding-block:10px; background:radial-gradient(ellipse at center,#926249,#241923) }
+.gallery-shelves [data-collection=evidence] { object-fit:contain; background:radial-gradient(ellipse at center,#eadbc0,#a99886) }
+.gallery-shelves [data-collection=ui] { object-position:50% 60% }

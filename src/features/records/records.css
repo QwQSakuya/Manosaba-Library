@@ -111,7 +111,16 @@ main[data-page=records] .moth { display:none; }
 .records-shield > button { padding:13px 22px; border:1px solid var(--accent); color:var(--accent); font:500 15px var(--serif); letter-spacing:.08em; transition:background .2s,color .2s; }
 .records-shield > button:hover { background:var(--accent); color:var(--paper); }
 
+.records-jump { display:none; }
 @media (max-width: 900px) {
+  .records-jump { display:flex; align-items:center; gap:18px; width:100%; min-height:48px; padding:4px 0; border-block:1px solid var(--line); color:var(--accent); font:500 15px var(--serif); }
+  .records-jump span:first-child { white-space:nowrap; }
+  .records-jump small { margin-left:6px; font:500 11px var(--ui); font-variant-numeric:tabular-nums; }
+  .records-jump span+span { color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-left:auto; font-size:14px; }
+  .records-jump::after { content:""; width:7px; height:7px; flex:none; border:solid currentColor; border-width:0 1px 1px 0; rotate:45deg; margin:-3px 4px 0 0; }
+  .records-jump[aria-expanded=true]::after { rotate:225deg; margin-top:4px; }
+  .records-jump[aria-expanded=false]+.records-index,.records-index-head { display:none; }
+  .records-layout .records-index { max-height:52dvh; overflow:auto; scrollbar-width:thin; }
   .records-layout { grid-template-columns:1fr; gap:24px; }
   .records-index { position:static; max-height:none; overflow:visible; padding:0; }
   .records-group ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:16px; }

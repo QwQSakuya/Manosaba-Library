@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { bindCues, cueSheets } from './trial-cues.mjs';
+import { existsSync, readFileSync } from 'node:fs';
 import { readAnnotations } from './annotations.mjs';
 import { soundLookup, performanceFor } from './performance.mjs';
 
@@ -7,15 +8,21 @@ const data = name => JSON.parse(readFileSync('data/' + name + '.json', 'utf8'));
 const identity = { schemaVersion: 2, work: 'manosaba' };
 
 export function loadSources() {
+  const images=data('gallery-manifest').items;
   return {
     acts: ['act01', 'act02'].map(id => ({
       id, story: data(id), annotations: data('annotations.' + id),
     })),
+    cues: existsSync('data/trial-cues.v2.json') ? data('trial-cues.v2') : undefined,
+    debate: data('debate-layout'),
+    routes: data('trial-routes'),
     media: data('story-media'), ja: data('story-ja'),
     assets: {
       voices: new Map(data('voice-full').voice.map(v => [v.id, v])),
       voiceMap: data('voice-map'), sounds: soundLookup(data('audio-manifest'), data('bgm-full')),
-      images: new Set(data('gallery-manifest').items.map(item => item.id)),
+      images: new Set(images.map(item => item.id)),
+      sceneIds: new Set(images.filter(item=>['stills','background','kari','ending'].includes(item.category)
+        && !item.id.startsWith('sactx-')).map(item=>item.id)),
     },
   };
 }
@@ -101,6 +108,7 @@ function checkAnnotation(id, value, owner, labels, choices, report) {
 
 export function compileStory(sources = loadSources()) {
   const packs = new Map();
+  const sheets=cueSheets(sources.cues,identity.work);
   const issues = [];
   const totals = { nodes: 0, lines: 0, annotations: 0, trial: 0, daily: 0, dailyNodes: 0,
     dailyOptions: 0, voiceMap: 0, voiceExtra: 0, commands: 0 };
@@ -145,6 +153,12 @@ export function compileStory(sources = loadSources()) {
       if (!locale || dialogue.some(line => !locale.labels[line.label])) throw new Error('Missing Japanese text in ' + id);
       packs.get(key + '.ja').scripts[id] = locale.labels;
       const perf = performanceFor(node, sources.media[id], sources.assets, report);
+      if(sources.debate?.[id])perf.debate=sources.debate[id];
+      if(sources.routes?.[id])perf.routes=sources.routes[id];
+      if(sheets.has(id)) {
+        perf.cues=bindCues(sheets.get(id),node,sources.assets);
+        sheets.delete(id);
+      }
       packs.get(key + '.media').scripts[id] = perf;
       for (const voice of Object.values(perf.voices)) {
         if (voice.source === 'voice-map') totals.voiceMap++;
@@ -243,6 +257,7 @@ export function compileStory(sources = loadSources()) {
       if (!linked.has(node.id)) issues.push({ kind: 'isolated-node', act, node: node.id });
     }
   }
+  if(sheets.size)throw Error('Unknown cue sheets: '+[...sheets.keys()].join(', '));
   const counts = {};
   for (const issue of issues) counts[issue.kind] = (counts[issue.kind] ?? 0) + 1;
   packs.set('index', index);

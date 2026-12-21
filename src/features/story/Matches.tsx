@@ -5,9 +5,10 @@ import type { Locale, Translate } from '../../i18n/interface';
 
 let engine:Worker|undefined;
 let serial=0;
-type Result={hits:Hit[];total:number;error?:boolean};
+type Result={hits:Hit[];total:number;restricted?:boolean;error?:boolean};
 
-export default function Matches({term,limit,locale,t,scope='all',close}:{
+export default function Matches({term,limit,locale,t,scope='all',close,preview,hasResults}:{
+  preview?:(art:string)=>void;hasResults?:boolean;
   term:string;limit:number;locale:Locale;t:Translate;scope?:'story'|'refs'|'all';close?:()=>void;
 }) {
   const [data,setData]=useState<Result>();
@@ -36,13 +37,15 @@ export default function Matches({term,limit,locale,t,scope='all',close}:{
   if (data.error) return <button className="hit-status" onClick={()=>{setData(undefined);more(0);retry(n=>n+1);}}>{t('missing')} · {t('retry')}</button>;
   const extra:Record<string,string[]>={Warden:['典狱长','典獄長','典獄長','Warden'],Jailer:['看守','看守','看守','Jailer'],Unknown:['？？？','？？？','？？？','???'],Yuki:['雪','雪','ユキ','Yuki']};
   const q=term.split(/\s+/)[0].toLowerCase();
+  if(!data.total && !data.restricted && hasResults)return null;
   return <div className="text-hits">
-    <p className="hit-status" role="status">{data.total?t('textMatches')+'   ·   '+data.total:t('none')} {limit<12 && <span>{t('progressOnly')}</span>}</p>
+    <p className="hit-status" role="status">{data.total?t('textMatches')+'   ·   '+data.total:data.restricted?t('hiddenMatches'):t('none')} {data.total>0 && data.restricted && <span>{t('progressOnly')}</span>}</p>
     {data.hits.map(hit=>{
       const who=people.find(p=>p.id===hit.name);
       const pos=hit.snippet.toLowerCase().indexOf(q);
       const start=Math.max(0,pos-32);
-      return <a key={hit.href} href={hit.href+(hit.jp?'/ja':'')} onClick={close}>
+      const highlight=()=>{if(who)preview?.(who.image);};
+      return <a onMouseEnter={highlight} onFocus={highlight} key={hit.href} href={hit.href+(hit.jp?'/ja':'')} onClick={close}>
         <small>{hit.section==='story'?hit.caption:t(hit.section)}</small>
         <b>{who?.name[locale]??(hit.name==='Choice'?t('branch'):hit.name==='Narrative'?t('narration'):extra[hit.name]?.[['zh-Hans','zh-Hant','ja','en'].indexOf(locale)]??hit.name)}</b>
         {hit.snippet && <span>{start>0?'…':''}{pos<0?hit.snippet.slice(0,125):<>{hit.snippet.slice(start,pos)}<mark>{hit.snippet.slice(pos,pos+q.length)}</mark>{hit.snippet.slice(pos+q.length,pos+q.length+96)}</>}</span>}

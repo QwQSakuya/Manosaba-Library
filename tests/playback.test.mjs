@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { responses, autoDelay, crossesChoice, nextVisibleIndex, previousVisibleIndex, visualAt, stillAt, soundAt } from '../src/features/story/transcript.ts';
+import { debate, trialTurn } from '../src/features/story/trial.ts';
+import { autoDelay, crossesChoice, nextVisibleIndex, previousVisibleIndex, visualAt, stillAt, soundAt } from '../src/features/story/transcript.ts';
 
 test('playback walks only visible lines and stops before a branch cursor', () => {
   const visible = [0, 2, 3, 6];
@@ -53,18 +54,20 @@ test('soundAt follows BGM and ambient state and fires SFX only at their exact li
   assert.equal(soundAt(c, 17).music?.[0].endsWith('Bgm_017_001_Loop.ogg'), true);
 });
 
-test('trial main-path keeps correct answer ranges visible when a wrong range overlaps them', () => {
-  for (const [file, id, hidden] of [['01','0101Trial07',73],['02','0102Trial08',68],['02','0102Trial09',44]]) {
-    const chapter = JSON.parse(readFileSync(new URL('../dist/story/act01/' + file + '.json', import.meta.url), 'utf8'));
+test('overlapping trial annotations never play success or rejection before the choice', () => {
+  for (const [id, count, cuts] of [
+    ['0101Trial07',15,[[59,62],[63,67],[68,70],[71,86],[87,88],[89,113]]],
+    ['0102Trial08',23,[[91,105],[106,115],[116,122],[123,136]]],
+    ['0102Trial09',22,[[66,73],[74,84],[85,93],[94,107]]],
+  ]) {
+    const read = suffix => JSON.parse(readFileSync(new URL('../dist/story/act01/'+id.slice(2,4)+suffix+'.json', import.meta.url)));
+    const chapter = read('');
     const node = chapter.nodes.find(n => n.id === id);
-    const r = responses(node, chapter);
-    assert.equal(r.hide.size, hidden);
+    const g = debate(node, read('.media').scripts[id]);
+    assert.equal(trialTurn(g,0).order.length,count);
+    for (const [first,last] of cuts) {
+      const turn=trialTurn(g,first);
+      assert.deepEqual([turn.order[0],turn.order.at(-1)],[first,last]);
+    }
   }
-  const chapter = JSON.parse(readFileSync(new URL('../dist/story/act01/01.json', import.meta.url), 'utf8'));
-  const node = chapter.nodes.find(n => n.id === '0101Trial07');
-  const r = responses(node, chapter);
-  assert.equal(r.hide.has(63), true);
-  assert.equal(r.hide.has(71), false);
-  const visible = node.dialogue.map((_, i) => i).filter(i => !r.hide.has(i));
-  assert.equal(nextVisibleIndex(visible, 62), 71);
 });

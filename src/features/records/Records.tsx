@@ -50,6 +50,7 @@ export default function Records({
   const [lastLore, setLastLore] = useState(loreById.has(initial) ? initial : firstLore);
   const [lastRule, setLastRule] = useState(ruleById.has(initial) ? initial : firstRule);
   const [query, setQuery] = useState('');
+  const [indexOpen,setIndexOpen]=useState(false);
   const [revealed, setRevealed] = useState(false);
 
   useEffect(() => {
@@ -92,6 +93,7 @@ export default function Records({
   }
   function chooseAndReveal(id: string, resetQuery = false) {
     choose(id, resetQuery);
+    setIndexOpen(false);
     window.setTimeout(() => {
       document.getElementById('records-panel')?.scrollIntoView({
         block: 'start',
@@ -162,18 +164,18 @@ export default function Records({
   }
   function pager() {
     if (!shown) return null;
-    const list = kind === 'lore' ? loreRecords : ruleRecords;
+    const list = kind === 'lore' ? filteredLore : filteredRules;
     const index = list.findIndex(entry => entry.id === shown.id);
-    if (index < 0) return null;
+    if (index < 0 || list.length < 2) return null;
     const previous = list[(index - 1 + list.length) % list.length];
     const next = list[(index + 1) % list.length];
     return (
       <div className="record-pager" aria-label={t('recordsTitle')}>
-        <button type="button" onClick={() => chooseAndReveal(previous.id, true)}>
+        <button type="button" onClick={() => chooseAndReveal(previous.id)}>
           <small>{t('prev')}</small><span><i aria-hidden="true">←</i> {previous.title}</span>
         </button>
         <p>{String(index + 1).padStart(2, '0')} / {String(list.length).padStart(2, '0')}</p>
-        <button type="button" onClick={() => chooseAndReveal(next.id, true)}>
+        <button type="button" onClick={() => chooseAndReveal(next.id)}>
           <small>{t('next')}</small><span>{next.title} <i aria-hidden="true">→</i></span>
         </button>
       </div>
@@ -220,7 +222,12 @@ export default function Records({
       </div>
 
       <div className="records-layout">
-        <div className="records-index" aria-label={t('recordsIndex')}>
+        <button className="records-jump" aria-expanded={indexOpen} aria-controls="chronicles-list"
+          onClick={()=>setIndexOpen(!indexOpen)}>
+          <span>{t('recordsIndex')} <small>{shownCount} / {listCount}</small></span>
+          <span>{query||shown?.title}</span>
+        </button>
+        <div className="records-index" id="chronicles-list" aria-label={t('recordsIndex')}>
           <div className="records-index-head">
             <h2>{t('recordsIndex')}</h2>
             <small aria-live="polite">{shownCount} / {listCount}</small>

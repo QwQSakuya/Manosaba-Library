@@ -247,7 +247,9 @@ export default function Personal({ t, locale, prefs, update, theatre, showScenes
               {note.title && <h3>{note.title}</h3>}<p className="personal-note-body">{note.body}</p>
               {note.target && <p className="personal-note-target">{t('myLibAttached')} · {target
                 ? <button type="button" onClick={() => openScene(note.target)}>{target.names[locale]} →</button>
-                : <span>{note.target}</span>}</p>}
+                : /^#story\/act0[12]\/\w+\/read\/\w+\/(timeline|scroll)(\/ja)?$/.test(note.target)
+                  ? <a href={note.target}>{t('read')}　⟶</a>
+                  : <span>{note.target}</span>}</p>}
             </li>;
           })}
         </ul>}

@@ -1,3 +1,4 @@
+import { clock } from './clock';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Translate } from '../../i18n/interface';
 import { people } from '../cast/people';
@@ -16,11 +17,6 @@ const audioFiles = import.meta.glob<string>('../../../assets/audio/**/*.ogg', {
 });
 function audioUrl(file: string) {
   return audioFiles['../../../assets/audio/' + file] ?? '';
-}
-function clock(seconds: number) {
-  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
-  const total = Math.floor(seconds);
-  return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
 }
 function size(bytes: number) {
   if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
@@ -152,6 +148,7 @@ export default function Audio({ t }: { t: Translate }) {
         <button type="button" aria-pressed={kind === 'sfx'} onClick={() => switchKind('sfx')}>{t('audioSfx')}<sup>{sfxItems.length}</sup></button>
         <button type="button" aria-pressed={kind === 'bgm'} onClick={() => switchKind('bgm')}>{t('audioBgm')}<sup>{bgmItems.length}</sup></button>
         <button type="button" aria-pressed={kind === 'voice'} onClick={() => switchKind('voice')}>{t('audioVoice')}<sup>{voiceItems.length}</sup></button>
+        <a className="record-index" href={'#archive/'+kind}>{t('archive')} ↗</a>
       </div>
 
       <div className="audio-toolbar">

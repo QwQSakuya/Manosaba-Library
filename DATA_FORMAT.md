@@ -34,7 +34,13 @@ Wiki 來源記錄條目、作者或社群、URL、引用位置、授權、查閱
 
 新版入口為 `#story/act01/0101Adv05/timeline` 或 `#story/act01/0101Adv05/scroll`，閱讀定位例如 `#story/act01/0101Adv05/read/0101Adv05_Narrative011/scroll`。末段記錄返回方式。日常壞結局返回時用 choice 定位到選項前一句。舊版 act01.html 和 act02.html 以 #node- 加上節點 ID 轉址，仍受已完成章節限制。
 
-導讀短標題、第一章選圖及審判首句發言者放在 src/features/story 的 atlas.ts 與 captions.ts。僅供 UI 導覽，不回寫舊劇本或標註器。含 Common_Return 的 trialChoices 長度不等於可查的異議總數。0103Trial07_Choice008、0202Trial04_Choice004 缺少 resultRange，顯示選項並停用跳轉。
+導讀短標題、第一章選圖及審判首句發言者放在 src/features/story 的 atlas.ts 與 captions.ts。僅供 UI 導覽，不回寫舊劇本或標註器。含 Common_Return 的 trialChoices 長度不等於可查的異議總數。0103Trial07_Choice008、0202Trial04_Choice004 的原標註缺少 resultRange。閱讀器依原文與演出命令補上範圍，修正集中在 src/features/story/trial.ts，不改動標註器的輸入與輸出。
+
+### 審判播放
+
+主站另讀取 data/debate-layout.json。可用 `node scripts/debate-layout.mjs <本機劇本根目錄>` 從各 Act*_Chapter* 目錄的本機 .bytes 文本重建。此檔只含位置、傾角和按鈕類別。建置時合併至各章 media.scripts 下的 debate，layout 以台詞 label 對應 [x, y, roll]，buttons 以選項 ID 對應 Trial 按鈕類別。一般追問沿用劇情選項。無須原始遊戲目錄即可建置。
+
+閱讀器與播放共用同一棵分支樹。證詞到第一段回答之前截止，點詞用 optionId 匹配當前可用回應。每次只顯示所選區段，追問、證物與證人各自有獨立範圍。答案結束後再決定重選、解鎖、追問或前往下一段。部分錯誤證物共用原標註的通用回應。展開「全部回應」只供閱讀檢索，進入播放時仍按分支隔離。
 
 ## 個人圖書館與備份
 
@@ -51,4 +57,12 @@ Wiki 來源記錄條目、作者或社群、URL、引用位置、授權、查閱
 
 - 原始劇本、章節 JSON、舊標註與新工作區分別處理。章節 JSON 的台詞和選項分欄，編輯器先列台詞再列選項。保留選項在原文中的插入位置需提供原始劇本。
 - 舊版結果範圍包含首尾兩行，起止標籤可以相同。分支掛載鍵沿用 __ev_ 和 __wit_ 加上由零開始的序號。重複選項與衝突須回報。舊 TXT 僅傳遞可表示的舊標記，完整還原使用工作區。
-- 獨立匯出的 `trial-cues.v2.json` 含 schemaVersion 2、work 和 files。每個劇本按原始 blocks 的先後列出有演出資料的記錄，以 label 和從零起算的 blockIndex 雙重核對。此位置包含選項及提示，不能當成主站演出 cursor。附加欄位 background、still、voice、music、sound、spoiler、trigger、preview 為字串。觸發條件只供閱讀。已支援標註器匯入匯出，尚未自動寫入主站演出檔。
+- 獨立匯出的 `trial-cues.v2.json` 含 schemaVersion 2、work 和 files。每個劇本按原始 blocks 的先後列出有演出資料的記錄，以 label 和從零起算的 blockIndex 雙重核對。此位置包含選項及提示，不能當成主站演出 cursor。附加欄位 background、still、voice、music、sound、spoiler、trigger、preview 為字串。觸發條件只供閱讀。標註器匯入時核對完整原文塊。主站的劇本資料沒有完整的原文塊，因此只檢查 blockIndex 是非負整數，再以台詞 label 定位。
+
+### 讓主站讀取演出標註
+
+把標註器獨立匯出的檔案放在主站 `data/trial-cues.v2.json`，work 填 `manosaba`。執行 `npm run build` 時，會將有標註的台詞寫入相應章節的 media 檔。未提供此檔案時沿用現有劇本。主站不直接讀取編輯器工作區，也不修改原始標註。
+
+- 以劇本 ID 或 `Act01_Chapter01_Trial01` 這類劇本名稱分組。只接受能對上台詞的 label。未知劇本、重複台詞標註、無法解析的媒體和不支援的欄位會使建置失敗。
+- 圖像取自劇場目錄。音樂、音效和語音使用清單中的 ID。選擇帶 `_Intro` 的音樂時須有對應的 `_Loop`。trigger 和 preview 只顯示文字。
+- spoiler 留空沿用劇本限制，或填 `1/1` 至 `1/5`、`2/1` 至 `2/6`。其他值限全開進度。圖片仍依劇場解鎖規則顯示。

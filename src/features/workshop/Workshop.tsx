@@ -9,7 +9,8 @@ import {
 import './workshop.css';
 
 // The workshop's source assets live on R2; the bucket's CORS policy allows this site.
-const BASED = 'https://r2.manosaba-library.com/web/chara/';
+const localPreview = typeof location!=='undefined' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const BASED = localPreview ? '/web/chara/' : 'https://r2.manosaba-library.com/web/chara/';
 const SCALE = 100;
 const PAD = 250;
 
@@ -60,6 +61,38 @@ export default function Workshop({ t }: { t: Translate }) {
   const [partGroup,setPartGroup]=useState('eyes');
   const [filter,filterNames]=useState('');
 
+  // Store only choices. The staging canvas and fetched layers stay out of history.
+  function snapshot(){
+    return {picks,visible,maskHidden,frameFile,heads:new Map(remembered.current)};
+  }
+  type Snapshot=ReturnType<typeof snapshot>;
+  const [past,remember]=useState<Snapshot[]>([]);
+  const [future,forward]=useState<Snapshot[]>([]);
+  function checkpoint(){
+    const current=snapshot();
+    remember(items=>[...items.slice(-29),current]);
+    forward([]);
+  }
+  function restore(redo=false){
+    const stack=redo?future:past;
+    const next=stack.at(-1);
+    if(!next || loading || manifest?.character!==charName)return;
+    const current=snapshot();
+    (redo?forward:remember)(stack.slice(0,-1));
+    (redo?remember:forward)(items=>[...items,current]);
+    remembered.current=new Map(next.heads);
+    setPicks(next.picks);setVisible(next.visible);setMaskHidden(next.maskHidden);setFrameFile(next.frameFile);
+  }
+  useEffect(()=>{
+    function keys(event:KeyboardEvent){
+      if(!(event.ctrlKey||event.metaKey)||event.key.toLowerCase()!=='z'||event.altKey||
+        document.querySelector('dialog[open]')||(event.target instanceof HTMLElement&&event.target.closest('input,textarea,[contenteditable]')))return;
+      event.preventDefault();restore(event.shiftKey);
+    }
+    window.addEventListener('keydown',keys);
+    return ()=>window.removeEventListener('keydown',keys);
+  });
+
   useEffect(() => {
     let cancelled = false;
     setIndexError(false);
@@ -86,7 +119,7 @@ export default function Workshop({ t }: { t: Translate }) {
       window.history.replaceState(null, '', '#workshop/' + encodeURIComponent(charName));
     }
     let cancelled = false;
-    remembered.current.clear();
+    remembered.current.clear();remember([]);forward([]);
     setLoading(true); setManifestError(false); setManifest(null); setPicks(null); setVisible({});
     setMaskHidden(true); setFrameFile(''); setReady(false); setDrawError(false); setExportError(false);
     fetch(BASED + encodeURIComponent(charName) + '/manifest.json?v=20261220a')
@@ -184,10 +217,13 @@ export default function Workshop({ t }: { t: Translate }) {
     window.history.replaceState(null, '', '#workshop/' + encodeURIComponent(name));
   }
   function setFace(category: 'eyes' | 'mouth' | 'cheeks', value: string) {
+    if((picks?.[category]??'')===value)return;
+    checkpoint();
     setPicks(current => current ? { ...current, [category]: value || null } : current);
   }
   function switchHead(next:string) {
     if(!manifest || !picks || !head || head===next || !heads.includes(next)) return;
+    checkpoint();
     remembered.current.set(head,picks);
     const target=remembered.current.get(next)??initialPicks(manifest,next);
     setPicks(target);
@@ -202,6 +238,8 @@ export default function Workshop({ t }: { t: Translate }) {
     });
   }
   function setSlot(slot: string, value: string) {
+    if((picks?.slots[slot]??'')===value)return;
+    checkpoint();
     setVisible(old=>{
       const next={...old};
       for(const part of manifest?.parts??[]) if(slotName(part.name,slot))next[part.file]=part.name===value;
@@ -210,10 +248,12 @@ export default function Workshop({ t }: { t: Translate }) {
     setPicks(current => current ? { ...current, slots: { ...current.slots, [slot]: value || null } } : current);
   }
   function togglePart(file: string, checked: boolean) {
+    checkpoint();
     setVisible(current => ({ ...current, [file]: checked }));
   }
   function resetDefaults() {
     if (!manifest || manifest.mode === 'frames') return;
+    checkpoint();
     remembered.current.clear();
     const defaults = initialPicks(manifest);
     setPicks(defaults); setVisible(initialVisibility(manifest, defaults)); setMaskHidden(true);
@@ -278,6 +318,10 @@ export default function Workshop({ t }: { t: Translate }) {
               {(['studioLight','light','dark'] as const).map((k,i)=>
                 <button key={k} onClick={()=>back(i)} aria-pressed={backdrop===i} aria-label={t(k)} title={t(k)}><i/></button>)}
             </div>
+            <span className="studio-history">
+              <button disabled={!past.length} onClick={()=>restore()}>{t('undo')}</button>
+              <button disabled={!future.length} onClick={()=>restore(true)}>{t('redo')}</button>
+            </span>
             <button className="portrait-zoom" disabled={!zoomAllowed} onClick={()=>zoom(!inspect)} aria-pressed={inspect} aria-label={t('zoom')}>
               <i className="lens"/>{inspect?'−':'+'}
             </button>
@@ -316,7 +360,7 @@ export default function Workshop({ t }: { t: Translate }) {
           {manifest && <div className="studio-inspector" key={charName+layers+head}>
             {framed&&<div className="face-options frame-options">
               {manifest.frames?.map((frame,i)=><button key={frame.file} aria-pressed={frameFile===frame.file}
-                title={cleanFrameName(frame.name)} aria-label={cleanFrameName(frame.name)} onClick={()=>setFrameFile(frame.file)}>
+                title={cleanFrameName(frame.name)} aria-label={cleanFrameName(frame.name)} onClick={()=>{if(frame.file!==frameFile){checkpoint();setFrameFile(frame.file);}}}>
                 <img loading="lazy" alt="" src={assetUrl(manifest.character,frame.file)}/><small>{String(i+1).padStart(2,'0')}</small>
               </button>)}
             </div>}
@@ -352,7 +396,7 @@ export default function Workshop({ t }: { t: Translate }) {
                     <span>{formatPartName(p.name)}</span></label>)}
                 </details>;
               })}
-              <label className="hide-mask"><input type="checkbox" checked={maskHidden} onChange={e=>setMaskHidden(e.target.checked)}/>{t('workshopMask')}</label>
+              <label className="hide-mask"><input type="checkbox" checked={maskHidden} onChange={e=>{checkpoint();setMaskHidden(e.target.checked);}}/>{t('workshopMask')}</label>
             </>}
           </div>}
           <div className="studio-export">

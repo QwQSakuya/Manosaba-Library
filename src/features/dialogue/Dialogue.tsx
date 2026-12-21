@@ -1,3 +1,5 @@
+import { dismiss } from '../../components/dismiss';
+import { Cross } from '../../components/Chooser';
 import { speakerColor, supportingColor } from './typography';
 import { useEffect, useRef, useState, useLayoutEffect, type RefObject } from 'react';
 import type { Locale, Translate } from '../../i18n/interface';
@@ -30,6 +32,21 @@ export default function Dialogue({scenes,locale,t}: Props) {
   }));
   const [load]=useState(images);
   const canvas=useRef<HTMLCanvasElement>(null);
+  const proof=useRef<HTMLDialogElement>(null);
+  const enlarged=useRef<HTMLCanvasElement>(null);
+  function showProof(){
+    const draw=enlarged.current,source=canvas.current;
+    if(!draw||!source)return;
+    draw.width=source.width;draw.height=source.height;
+    draw.getContext('2d')?.drawImage(source,0,0);
+    proof.current?.showModal();
+  }
+  function hideProof(){
+    dismiss(proof.current,()=>{
+      proof.current?.close();
+      if(enlarged.current)enlarged.current.width=0;
+    });
+  }
   const [page,setPage]=useState(0);
   const [total,setTotal]=useState(1);
   const [state,status]=useState<'loading'|'ready'|'error'>('loading');
@@ -132,6 +149,12 @@ export default function Dialogue({scenes,locale,t}: Props) {
       </div>
       <div className="proof-line">
         <span>{art.width} × {height} px</span>
+        <button className="proof-open" disabled={state!=='ready'} onClick={showProof}>{t('proofView')} ↗</button>
+        <dialog ref={proof} className="proof-view" aria-label={t('proofView')} onClick={hideProof}
+          onCancel={event=>{event.preventDefault();hideProof();}}>
+          <button aria-label={t('close')}><Cross/></button>
+          <canvas ref={enlarged} aria-label={t('dialogue')}/>
+        </dialog>
         <div className="turns">
           <button disabled={page===0} onClick={()=>setPage(page-1)} aria-label={t('prev')}>⟵</button>
           <output>{page+1}　/　{total}</output>

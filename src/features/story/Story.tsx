@@ -152,8 +152,8 @@ function MapView({ data, place, navigate, prefs, t, update, library, animate }: 
     return () => window.removeEventListener('keydown', key);
   });
 
-  const chapterPicker = <Chooser className="volumes" t={t} title={t('chooseChapter')} kind="chapters" label={t('chooseChapter')}
-    trigger={<><span className="act-number">Act {act.id === 'act01' ? 'I' : 'II'}</span>
+  const chapterPicker = (cover=false) => <Chooser className={cover?'map-entry':'volumes'} t={t} title={t('chooseChapter')} kind="chapters" label={t('chooseChapter')}
+    trigger={cover?<>{t('storyMap')}<small>{chronology(books,12).length} {t('scenesCount')}</small></>:<><span className="act-number">Act {act.id === 'act01' ? 'I' : 'II'}</span>
       <span className="chapter-number">{section.chapter==='common'?'EX':prefs.locale==='en'?'Ch. '+section.chapter:section.chapter+' '+t('chapter')}</span>
       <span className="chapter-phase">{t(book.phase)}</span></>}>
     {close => <ChapterIndex {...{books,book,t,library}} limit={chapters} choose={v=>{
@@ -162,7 +162,7 @@ function MapView({ data, place, navigate, prefs, t, update, library, animate }: 
     }}/>}
   </Chooser>;
   const contextHost = document.getElementById('story-context');
-  const chapterControl = contextHost ? createPortal(chapterPicker, contextHost) : chapterPicker;
+  const chapterControl = contextHost ? createPortal(chapterPicker(), contextHost) : chapterPicker();
   if (locked) return <div className="atlas locked">
     {chapterControl}
     <div className="frontispiece">
@@ -171,6 +171,7 @@ function MapView({ data, place, navigate, prefs, t, update, library, animate }: 
     <div className="lock-copy">
       <small>MANOSABA　/　{t('story')}</small>
       <h1>The <i>Prison</i><br/>Archive</h1>
+      {chapterPicker(true)}
       <p>{t('start')}</p>
       <div className="archive-entry">
         <Progress t={t} prefs={prefs} update={update} />
@@ -182,7 +183,7 @@ function MapView({ data, place, navigate, prefs, t, update, library, animate }: 
   </div>;
   if (reader) return <div className="atlas reading">
     {chapterControl}
-    <Reader key={act.id + selected.id} book={book} frame={selected} line={place.line}
+    <Reader progress={chapters} key={act.id + selected.id} book={book} frame={selected} line={place.line}
       locate={line => navigate({ ...current, line })} close={back} goto={goto} library={library}
       lang={prefs.locale} t={t} animate={animate}
       session={session} setSession={setSession} following={continuation?.list[0].id} nextBook={continuation && continuation.act.id+'/'+continuation.list[0].chapter} />

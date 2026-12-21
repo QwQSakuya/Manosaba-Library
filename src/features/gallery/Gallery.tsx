@@ -2,27 +2,37 @@ import { wakeStill } from '../secrets/Secrets';
 import { NoahTide } from '../secrets/NoahTide';
 import { dismiss } from '../../components/dismiss';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import type { Translate } from '../../i18n/interface';
+import { Chooser } from '../../components/Chooser';
+import type { Translate, Locale } from '../../i18n/interface';
 import { galleryCategories, galleryItems, galleryById, type GalleryItem } from './gallery-data';
 import './gallery.css';
 
-// During development Vite serves the files directly. Importing every URL module
-// in the browser would stall the first visit with thousands of tiny requests.
-const photos: Record<string,string> = import.meta.env.DEV
-  ? Object.fromEntries(Object.keys(import.meta.glob('../../../assets/cg/**/*.webp')).map(key=>[
-      key,import.meta.env.BASE_URL.replace(/\/?$/, '/')+key.slice('../../../'.length).split('/').map(encodeURIComponent).join('/'),
-    ]))
-  : (await import('./photos')).default;
-function photoUrl(relative: string) {
-  return photos['../../../assets/cg/' + relative];
-}
-const availableItems = galleryItems.filter(item => photoUrl(item.file) && photoUrl(item.thumb));
+import { availableItems, photoUrl } from './available';
+
 const availableById = new Set(availableItems.map(item => item.id));
 const categoryCount = new Map<string, number>();
 for (const item of availableItems) categoryCount.set(item.category, (categoryCount.get(item.category) ?? 0) + 1);
 const availableCategories = galleryCategories.filter(category => categoryCount.has(category.id));
 const missingCount = galleryItems.length - availableItems.length;
 const PAGE = 60;
+const captions:Record<string,[string,string,string]>={
+  angle:['角度像','アングル','Angles'],evidence:['證物','証拠品','Evidence'],misc:['其他','その他','Other'],
+  background:['場景背景','背景','Backgrounds'],cutin:['切入插畫','カットイン','Cut-ins'],stainedglass:['彩窗','ステンドグラス','Stained glass'],
+  character:['角色全身','全身像','Full figures'],kari:['事件插畫','イベント','Events'],map:['樓層地圖','マップ','Maps'],
+  pin:['角色立繪','立ち絵','Portraits'],stills:['劇情 CG','スチル','Story CG'],ending:['結局','エンディング','Endings'],
+  tricks:['詭計','トリック','Tricks'],profile:['人物檔案','プロフィール','Profiles'],font:['字體','フォント','Type'],ui:['介面','画面','Interface']
+};
+// The first entry can be a packed sprite sheet or a raw gradient.
+const coverArt:Record<string,string>={
+  background:'Background_009_001',ui:'Court_Stand',ending:'Still_061_001',
+  evidence:'1-1-4_Rapier',misc:'butterfly_01',pin:'Pin_Ema',profile:'Profile_Hiro',
+  map:'Map_1F_01@ZhHans',stainedglass:'RefuteCutIn_StainedGlass_001',
+};
+const covers=new Map(availableCategories.map(({id})=>[id,
+  availableItems.find(item=>item.category===id&&item.id===coverArt[id])
+  ??availableItems.find(item=>item.category===id)!
+]));
+const favourites=['all','stills','background','profile'];
 
 type Spot = { category: string; id: string | null };
 function readHash(): Spot {
@@ -52,8 +62,8 @@ function writeHash(category: string, id: string | null) {
   window.history.replaceState(null, '', '#gallery/' + encodeURIComponent(category) + (id ? '/' + encodeURIComponent(id) : ''));
 }
 
-export default function Gallery({ t, protect, progress, shot, finishShot, animate }: {
-  t: Translate; protect: boolean; progress: number; shot:boolean; finishShot:()=>void; animate:boolean;
+export default function Gallery({ t, locale, protect, progress, shot, finishShot, animate }: {
+  t: Translate; locale:Locale; protect: boolean; progress: number; shot:boolean; finishShot:()=>void; animate:boolean;
 }) {
   const initial = readHash();
   const [category, setCategory] = useState(initial.category);
@@ -117,7 +127,7 @@ export default function Gallery({ t, protect, progress, shot, finishShot, animat
       if (category !== 'all' && item.category !== category) return false;
       if (!tokens.length) return true;
       const cat = galleryCategories.find(entry => entry.id === item.category)?.label ?? '';
-      const hay = (item.title + ' ' + item.id + ' ' + item.category + ' ' + cat).toLowerCase();
+      const hay = (item.title + ' ' + item.id + ' ' + item.category + ' ' + cat+' '+(captions[item.category]??[]).join(' ')).toLowerCase();
       return tokens.every(token => hay.includes(token));
     });
     return list;
@@ -127,11 +137,12 @@ export default function Gallery({ t, protect, progress, shot, finishShot, animat
   const selectedIndex = selected ? filtered.findIndex(item => item.id === selected.id) : -1;
 
   function categoryLabel(id: string | undefined) {
-    return galleryCategories.find(entry => entry.id === id)?.label ?? id ?? '';
+    if(id==='all')return t('any');
+    const index=['zh-Hant','ja','en'].indexOf(locale);
+    return (id && captions[id]?.[index]) || galleryCategories.find(entry=>entry.id===id)?.label || id || '';
   }
   function pickCategory(next: string) {
     setCategory(next);
-    setQuery('');
     setLimit(PAGE);
     setOpenId(null);
     writeHash(next, null);
@@ -221,19 +232,28 @@ export default function Gallery({ t, protect, progress, shot, finishShot, animat
       </div>
 
       <div className="gallery-cats" role="group" aria-label={t('evidenceCategory')}>
-        <button type="button" aria-pressed={category === 'all'} onClick={() => pickCategory('all')}>
-          {t('any')}<sup>{availableItems.length}</sup>
-        </button>
-        {availableCategories.map(entry => <button type="button" key={entry.id} aria-pressed={category === entry.id}
-          onClick={() => pickCategory(entry.id)}>
-          {entry.label}<sup>{categoryCount.get(entry.id)}</sup>
-        </button>)}
+        {(favourites.includes(category)?favourites:[...favourites.slice(0,3),category]).map(id=>
+          <button key={id} type="button" aria-pressed={category===id} onClick={()=>pickCategory(id)}>
+            {categoryLabel(id)}<sup>{id==='all'?availableItems.length:categoryCount.get(id)}</sup>
+          </button>)}
+        <Chooser t={t} kind="gallery" className="gallery-browse" title={t('sectionsArt')} label={t('sectionsArt')}
+          trigger={<span>{t('sectionsArt')}</span>}>
+          {close=><>
+            <div className="gallery-shelves">
+              {availableCategories.map(({id})=><button type="button" key={id} aria-pressed={category===id}
+                onClick={()=>{close();pickCategory(id);}}>
+                <img data-collection={id} src={photoUrl(covers.get(id)!.thumb)} loading="lazy" alt=""/>
+                <span>{categoryLabel(id)}</span><small>{categoryCount.get(id)}</small>
+              </button>)}
+            </div>
+            {missingCount>0&&<p className="gallery-missing">{missingCount} {t('galleryMissing')}</p>}
+          </>}
+        </Chooser>
       </div>
-      {missingCount > 0 && <p className="gallery-missing">{missingCount} {t('galleryMissing')}</p>}
 
       {filtered.length ? (
         <>
-          <div className="gallery-masonry">
+          <div key={category} className="gallery-masonry">
             {shown.map((item, i) => <button type="button" key={item.id} className="gallery-card"
               style={{ '--i': Math.min(i, 26) } as CSSProperties}
               aria-haspopup="dialog" aria-label={item.title + ' · ' + categoryLabel(item.category)}
@@ -277,7 +297,7 @@ export default function Gallery({ t, protect, progress, shot, finishShot, animat
           <div className="gallery-viewer-bar">
             <div className="gallery-viewer-title">
               <h2 id="gallery-open-title">{selected.title}</h2>
-              <p>{selected.id}</p>
+              <p>{selected.id}{!isolated && selected.original && <>　<a className="raw-original" href={'#archive/images/'+encodeURIComponent(selected.original)}>{t('archive')} ↗</a></>}</p>
             </div>
             <dl className="gallery-meta">
               <div><dt>{t('galleryDimensions')}</dt><dd>{selected.w} × {selected.h}</dd></div>

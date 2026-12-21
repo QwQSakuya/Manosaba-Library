@@ -19,7 +19,7 @@ type Props = {
   t: Translate;
   title: string;
   label: string;
-  kind: 'chapters' | 'line' | 'progress';
+  kind: 'chapters' | 'line' | 'progress' | 'gallery';
   trigger: ReactNode;
   className: string;
   children: (close: () => void) => ReactNode;

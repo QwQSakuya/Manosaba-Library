@@ -62,7 +62,7 @@ export default function Evidence({ t, protect, progress }: { t: Translate; prote
 
   useEffect(() => {
     if (!window.location.hash.startsWith('#evidence')) return;
-    if (window.location.hash.startsWith('#evidence/') && !selectedId) writeEvidenceHash(null);
+
     const sync = () => {
       const id = readHashEvidence();
       const next = id && allowed.has(id) ? id : null;
@@ -70,10 +70,9 @@ export default function Evidence({ t, protect, progress }: { t: Translate; prote
       setOpen(Boolean(next));
       if (window.location.hash.startsWith('#evidence/') && !next) writeEvidenceHash(null);
     };
+    sync();
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
-    // The initial hash is enough for the mount; subsequent navigation from our own UI writes the hash directly.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allowed]);
 
   useEffect(() => {
@@ -98,14 +97,14 @@ export default function Evidence({ t, protect, progress }: { t: Translate; prote
     () => afterQuery.filter(entry => act === 'all' || entry.act === act),
     [afterQuery, act],
   );
-  const chapterValues = [...new Set(chapterPool.map(entry => entry.chapter))].sort((a, b) => a - b);
+  const chapterValues = [...new Set(base.filter(entry => entry.act === act).map(entry => entry.chapter))].sort((a, b) => a - b);
   const chapterCounts = chapterValues.map(value => ({ value, count: chapterPool.filter(entry => entry.chapter === value).length }));
   const filtered = useMemo(() => {
     const list = chapter === 'all' ? chapterPool : chapterPool.filter(entry => entry.chapter === chapter);
     return [...list].sort((a, b) => (a.act - b.act) || (a.chapter - b.chapter) || (a.scene - b.scene) || a.id.localeCompare(b.id));
   }, [chapterPool, chapter]);
 
-  const selected = selectedId ? evidenceById.get(selectedId) ?? null : null;
+  const selected = selectedId && allowed.has(selectedId) ? evidenceById.get(selectedId) ?? null : null;
   const selectedIndex = selected ? filtered.findIndex(entry => entry.id === selected.id) : -1;
   const lockedCount = evidenceRecords.length - base.length;
 
@@ -156,7 +155,7 @@ export default function Evidence({ t, protect, progress }: { t: Translate; prote
     { value: 1, label: t('evidenceAct1'), count: actCounts[1] },
     { value: 2, label: t('evidenceAct2'), count: actCounts[2] },
   ];
-  const actChoices = allActChoices.filter(choice => choice.value === 'all' || choice.count > 0);
+  const actChoices = allActChoices.filter(choice => choice.value === 'all' || choice.value === act || choice.count > 0);
 
   return (
     <div className="evidence-page">
@@ -190,15 +189,15 @@ export default function Evidence({ t, protect, progress }: { t: Translate; prote
       </div>
 
       <div className="evidence-filterline">
-        <div className="evidence-chapter-tabs" role="group" aria-label={t('chapter')}>
+        {(act === 1 || act === 2) && <div className="evidence-chapter-tabs" role="group" aria-label={t('chapter')}>
           <button type="button" aria-pressed={chapter === 'all'} onClick={() => setChapter('all')}>
             {t('any')}<sup>{chapterPool.length}</sup>
           </button>
-          {chapterCounts.map(item => <button type="button" key={item.value} aria-pressed={chapter === item.value}
+          {chapterCounts.map(item => <button type="button" key={item.value} disabled={!item.count && chapter !== item.value} aria-pressed={chapter === item.value}
             onClick={() => setChapter(item.value)}>
             {chapterLabel(item.value)}<sup>{item.count}</sup>
           </button>)}
-        </div>
+        </div>}
         <p className="evidence-count" aria-live="polite">
           <b>{filtered.length}</b> / {base.length}
           {protect && <span className="evidence-protected">{t('evidenceProtected')}{lockedCount > 0 && <> · {lockedCount} {t('evidenceLocked')}</>}</span>}

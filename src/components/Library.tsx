@@ -244,13 +244,13 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
             <a key={id} aria-current={page===id?'page':undefined} href={'#'+id}>{t(id)}</a>)}
         </nav>}
         <div className="tools">
-          <button onClick={() => setPanel('search')} aria-label={t('search')} title={t('search')}>
+          <button onClick={() => changePanel('search')} aria-label={t('search')} title={t('search')}>
             <i className="lens" aria-hidden="true" /><span>{t('search')}</span>
           </button>
-          <button onClick={() => setPanel('settings')} aria-label={t('settings')} title={t('settings')}>
+          <button onClick={() => changePanel('settings')} aria-label={t('settings')} title={t('settings')}>
             <i className="sliders" aria-hidden="true" /><span>{t('settings')}</span>
           </button>
-          <button onClick={() => setPanel('menu')} aria-label={t('menu')} title={t('menu')}>
+          <button onClick={() => changePanel('menu')} aria-label={t('menu')} title={t('menu')}>
             <span>{t('menu')}</span><i className="bars" aria-hidden="true" />
           </button>
         </div>
@@ -261,16 +261,16 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
       </Suspense> : story ? <Suspense fallback={loading}>
         <Story prefs={prefs} update={update} t={t} library={theatre.library} animate={animate && !compact} />
       </Suspense> : records ? <Suspense fallback={loading}>
-        <Records locale={locale} t={t} protect={protect}
+        <Records locale={locale} t={t} protect={protect && prefs.progress<12}
           onPerson={id => { const i = people.findIndex(entry => entry.id === id); if (i >= 0) { setActor(i); go(true); setPanel('profile'); } }} />
       </Suspense> : evidence ? <Suspense fallback={loading}>
-        <Evidence t={t} protect={protect} progress={prefs.progress} />
+        {ready ? <Evidence t={t} protect={protect} progress={prefs.progress} /> : loading}
       </Suspense> : gallery ? <Suspense fallback={loading}>
-        <Gallery t={t} protect={protect} progress={prefs.progress} shot={shot} finishShot={finishShot} animate={animate} />
+        <Gallery t={t} locale={locale} protect={protect} progress={prefs.progress} shot={shot} finishShot={finishShot} animate={animate} />
       </Suspense> : audio ? <Suspense fallback={loading}>
         <Audio t={t} />
       </Suspense> : archive ? <Suspense fallback={loading}>
-        <Archive t={t} />
+        <Archive t={t} scenes={theatre.library.all} limited={protect && prefs.progress<12} />
       </Suspense> : credits ? <Suspense fallback={loading}>
         <Credits t={t} logo={logo} />
       </Suspense> : workshop ? <Suspense fallback={loading}>
@@ -296,7 +296,7 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
         allowWings={theatre.library.stills.some(s => s.id === 'Still_020_001')}
         animate={animate} open={() => changePanel('profile')} /> :
         <Theatre state={theatre} prefs={prefs} update={update} shelf={shelf} setShelf={setShelf} t={t} animate={animate && !compact} />}
-      {compact && !studio && !cast && !story && !records && !evidence && !gallery && !audio && !archive && !credits && !workshop && !personal && shelf === 'closed' && <button className="quick-search" onClick={() => setPanel('search')}>
+      {compact && !studio && !cast && !story && !records && !evidence && !gallery && !audio && !archive && !credits && !workshop && !personal && shelf === 'closed' && <button className="quick-search" onClick={() => changePanel('search')}>
         <i className="lens" aria-hidden="true" />{t('query')}
       </button>}
       <div key={page} className="page-turn" aria-hidden="true" />
@@ -321,15 +321,15 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
               <Cross/>
             </button>
           </div>
-          <Plate panel={panel} index={actor} preview={panel==='search' ? highlighted?.art : panel==='menu' ? preview : undefined}/>
+          <Plate panel={panel} index={actor} preview={panel==='search' ? preview ?? (term ? highlighted?.art : scenes[1].image) : panel==='menu' ? preview : panel==='settings' ? (theatre.temporary ?? theatre.list[theatre.index])?.image : undefined}/>
           <div className="leaf" key={panel}>
             {panel === 'menu' && <div className="directory">
               <div className="contents-group">
                 <h3><i>I</i>{t('guide')}</h3>
                 <div>
-                  <a href="#story" {...directoryEntry(people[0].image)}>{t('story')}</a>
+                  <a href="#story" {...directoryEntry(scenes[2].image)}>{t('story')}</a>
                   <a href="#cast" {...directoryEntry(people[1].image)}>{t('cast')}</a>
-                  <a href="#records" {...directoryEntry(people[2].image)}>{t('records')}</a>
+                  <a href="#records" {...directoryEntry(scenes[10].image)}>{t('records')}</a>
                   <a href="#evidence" {...directoryEntry(people[3].image)}>{t('evidence')}</a>
                 </div>
               </div>
@@ -338,9 +338,9 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
                 <div>
                   <a href="#dialogue" {...directoryEntry(people[4].image)}>{t('dialogue')}</a>
                   <a href="#workshop" {...directoryEntry(people[5].image)}>{t('workshop')}</a>
-                  <a href="#gallery" {...directoryEntry(people[6].image)}>{t('gallery')}</a>
-                  <a href="#audio" {...directoryEntry(people[7].image)}>{t('audio')}</a>
-                  <a href="#archive" {...directoryEntry(people[8].image)}>{t('archive')}</a>
+                  <a href="#gallery" {...directoryEntry(scenes[4].image)}>{t('gallery')}</a>
+                  <a href="#audio" {...directoryEntry(scenes[7].image)}>{t('audio')}</a>
+                  <a href="#archive" {...directoryEntry(scenes[1].image)}>{t('archive')}</a>
                 </div>
               </div>
               <div className="contents-group">
@@ -349,7 +349,7 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
                   <a href="#theatre" {...directoryEntry(scenes[0].image)}>{t('home')}</a>
                   <button {...directoryEntry(scenes[1].image)} onClick={()=>{go(false);setShelf('row');}}>{t('collection')}</button>
                   <a href="#library" {...directoryEntry(people[10].image)}>{t('myLibrary')}</a>
-                  <a href="#credits" {...directoryEntry(people[11].image)}>{t('credits')}</a>
+                  <a href="#credits" {...directoryEntry(scenes[8].image)}>{t('credits')}</a>
                 </div>
               </div>
             </div>}
@@ -369,13 +369,13 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
                     {t(kind)}{kind!=='texts' && kind!=='referencesFilter' && (kind!=='any'||!term) && <sup>{kind==='any' ? matches.length : matches.filter(x=>x.kind===kind).length}</sup>}
                   </button>)}
               </div>
+              {protect && prefs.progress<12 && filter!=='cast' && <div className="search-limit">
+                <span>{t('searchScope')} · {t('progressOnly')}</span><Progress prefs={prefs} update={update} t={t}/>
+              </div>}
               <div className="results" key={filter+term}>
                 {term && (filter==='any'||filter==='texts'||filter==='referencesFilter') && <div className="found-text">
-                  {protect && prefs.progress<12 && <div className="search-limit">
-                    <span>{t('progressTitle')}</span><Progress prefs={prefs} update={update} t={t}/>
-                  </div>}
                   <Matches key={term+prefs.progress+protect} term={term} t={t} locale={locale}
-                    scope={filter==='texts'?'story':filter==='referencesFilter'?'refs':'all'}
+                    preview={previewImage} hasResults={results.length>0} scope={filter==='texts'?'story':filter==='referencesFilter'?'refs':'all'}
                     limit={protect?prefs.progress:12} close={()=>changePanel(null)}/>
                 </div>}
                 {results.map((entry,i) => <button key={entry.image} onClick={entry.choose}
@@ -386,8 +386,12 @@ export default function Library({ scenes, logo }: { scenes: Scene[]; logo: strin
                     <small>{entry.meta}</small>
                   </span><span>{entry.name}</span>
                 </button>)}
-                {filter==='texts' && !term && <div className="no-results">{t('findLines')}</div>}
-                {!results.length && filter!=='texts' && !(filter==='referencesFilter' && term) && !(filter==='any' && term) && <div className="no-results"><Star/><p>{t('none')}</p>
+                {(filter==='texts'||filter==='referencesFilter') && !term && <div className="lookup-entry">
+                  {filter==='texts'?<a href="#story" onClick={()=>changePanel(null)}>{t('story')}　⟶</a>:
+                    <><a href="#records" onClick={()=>changePanel(null)}>{t('records')}　⟶</a>
+                    <a href="#evidence" onClick={()=>changePanel(null)}>{t('evidence')}　⟶</a></>}
+                </div>}
+                {!results.length && filter!=='texts' && filter!=='referencesFilter' && !(filter==='any' && term) && <div className="no-results"><Star/><p>{t('none')}</p>
                   <button onClick={()=>{setQuery('');setFilter('any');search.current?.focus();}}>{t('clear')}</button></div>}
               </div>
             </div>}

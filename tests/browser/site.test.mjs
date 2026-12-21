@@ -33,17 +33,17 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server.close(); });
 
-async function setup(t, protect=false) {
+async function setup(t, protect=false,locale="zh-Hans") {
   const ctx=await browser.newContext({locale:'zh-CN',viewport:{width:1200,height:800}});
   ctx.setDefaultTimeout(20000);
   const errors=[];
   ctx.on('page',page=>page.on('pageerror',e=>errors.push(e.message)));
   t.after(async()=>{await ctx.close();assert.deepEqual(errors,[]);});
   await ctx.route('**/*',route=>route.request().url().startsWith(site)?route.continue():route.abort());
-  await ctx.addInitScript(protect=>{
+  await ctx.addInitScript(({protect,locale})=>{
     if(location.protocol!=='http:') return;
-    localStorage.setItem('manosaba.ui.v2',JSON.stringify({protect,progress:protect?0:12,motion:true}));
-  },protect);
+    localStorage.setItem('manosaba.ui.v2',JSON.stringify({locale,protect,progress:protect?0:12,motion:true}));
+  },{protect,locale});
   return ctx;
 }
 
@@ -214,7 +214,7 @@ test('four emblem clicks wake inside the current gallery without lifting the spo
   assert.equal(await viewer.evaluate(node=>getComputedStyle(node,'::before').animationName),'open-eyes');
   await p.locator('dialog.gallery-dialog[data-wake]').waitFor({state:'detached'});
   assert.equal(await p.locator('.gallery-viewer-stage img').getAttribute('alt'),'Still_330_001');
-  assert.equal(await p.locator('main[inert],.blackout,.gallery-viewer-nav').count(),0);
+  assert.equal(await p.locator('main[inert],.blackout,.gallery-viewer-nav,.raw-original').count(),0);
   await p.locator('.gallery-close').click();
   await p.locator('.gallery-shield').waitFor();
   await p.emulateMedia({reducedMotion:'reduce'});
@@ -223,4 +223,257 @@ test('four emblem clicks wake inside the current gallery without lifting the spo
   await p.locator('.brand-icon').click({clickCount:4});
   await p.locator('.gallery-dialog[open]').waitFor();
   assert.equal(await p.locator('.gallery-dialog[data-wake],main[inert]').count(),0);
+});
+
+test('archive cover, previews, search links and legacy English categories work on narrow screens', async t=>{
+  const p=await (await setup(t,true)).newPage();
+  await p.setViewportSize({width:390,height:844});
+  await p.goto(site+'#archive');
+  const cover=p.locator('.vault-volumes');
+  await cover.waitFor();
+  assert.ok((await cover.boundingBox()).y>(await p.locator('.vault-title').boundingBox()).y);
+  await cover.locator('a').first().click();
+  await p.locator('.sample').first().click();
+  await p.locator('.archive-sample img').waitFor();
+  await p.keyboard.press('Escape');
+  await p.locator('.archive-sample').waitFor({state:'detached'});
+  await p.locator('.archive-search input').fill('Still_330_001');
+  await p.reload();
+  await p.locator('.archive-row strong').filter({hasText:'Still_330_001.tga'}).first().waitFor();
+  assert.equal(await p.locator('.sample img').count(),0);
+  await p.goto(site+'#archive/voice');
+  await p.waitForFunction(()=>document.querySelector('.archive-row strong')?.textContent.endsWith('.ogg'));
+  await p.route(/\.ogg$/,r=>r.fulfill({contentType:'audio/ogg',body:readFileSync('assets/audio/bgm/Common/Bgm_012_001_Intro.ogg')}));
+  await p.locator('.sample').first().click();
+  await p.waitForFunction(()=>document.querySelector('.audition audio')?.currentTime>0);
+  await p.locator('.audition button').click();
+  assert.equal(await p.locator('.audition audio').evaluate(el=>el.paused),true);
+  await p.locator('.archive-search input').fill('no-such-file-in-this-category');
+  await p.locator('.archive-empty button').click();
+  assert.equal(new URL(p.url()).hash,'#archive/all');
+  assert.equal(await p.locator('.archive-search input').inputValue(),'');
+  await p.locator('.archive-imprint a').click();
+  await cover.waitFor();
+});
+
+test('search distinguishes protected dialogue from no match without showing the line',async t=>{
+  const p=await (await setup(t,true)).newPage();
+  await p.goto(site);
+  await p.locator('.tools button').first().click();
+  await p.locator('.query input').fill('这是哪里');
+  await p.locator('.hit-status').filter({hasText:'隐藏'}).waitFor();
+  assert.equal(await p.locator('.text-hits a').count(),0);
+  await p.locator('.search-limit button').first().click();
+  await p.locator('.chooser .limits button').last().click();
+  await p.locator('.text-hits a').first().click();
+  await p.locator('.utterance[aria-current=true]').filter({hasText:'这是哪里'}).waitFor();
+});
+
+test('annotating a line links back to its exact location, with an enlarged dialogue proof',async t=>{
+  const p=await (await setup(t)).newPage();
+  const route=scene+'0101Adv04_Ema012/timeline';
+  await p.goto(site+route);
+  await p.locator('.utterance[aria-current=true] .source-toggle').nth(1).click();
+  await p.locator('.margin-note textarea').fill('Reading test');
+  await p.locator('.margin-note [type=submit]').click();
+  await p.locator('.note-saved').click();
+  await p.locator('.personal-note-target a').first().click();
+  await p.locator('.compose-line').waitFor();
+  assert.equal(new URL(p.url()).hash,route);
+  await p.locator('.compose-line').click();
+  await p.locator('.proof-open').click();
+  await p.locator('.proof-view[open]').waitFor();
+  assert.equal(await p.locator('.proof-view canvas').evaluate(el=>el.width),2560);
+  await p.keyboard.press('Escape');
+  await p.locator('.proof-view[open]').waitFor({state:'detached'});
+});
+
+test('workshop undo and redo restore the selected head group',async t=>{
+  const ctx=await setup(t);
+  await ctx.route('**/web/chara/**',async route=>{
+    const name=new URL(route.request().url()).pathname.slice('/web/chara/'.length);
+    if(['index.json','ema/manifest.json'].includes(name))
+      return route.fulfill({path:resolve('tests/fixtures/chara',name),contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'}});
+    return route.fulfill({body:'<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>',contentType:'image/svg+xml',headers:{'Access-Control-Allow-Origin':'*'}});
+  });
+  const p=await ctx.newPage();
+  await p.goto(site+'#workshop/ema');
+  const selected=()=>p.locator('.head-family [aria-pressed=true]').innerText();
+  await p.locator('.head-family button').last().click();
+  assert.equal(await selected(),'02');
+  await p.locator('.studio-history button').first().click();
+  assert.equal(await selected(),'01');
+  await p.keyboard.press('Control+Shift+z');
+  assert.equal(await selected(),'02');
+});
+
+test('gallery collections retain text filters and link both ways to the original image',async t=>{
+  const p=await (await setup(t)).newPage();
+  await p.setViewportSize({width:320,height:700});
+  await p.goto(site+'#gallery');
+  await p.locator('.gallery-search input').fill('Background_009_001');
+  await p.locator('.gallery-browse').click();
+  const collections=p.locator('.gallery-shelves button');
+  await collections.first().waitFor();
+  assert.equal(await collections.count(),16);
+  await collections.filter({hasText:/场景背景|場景背景|Backgrounds/}).first().click();
+  await p.locator('.gallery-card').first().click();
+  await p.locator('a.raw-original').click();
+  await p.locator('.archive-row .sample').first().click();
+  await p.locator('.archive-sample a').click();
+  await p.locator('.gallery-dialog[open]').waitFor();
+  assert.equal(await p.locator('.gallery-viewer-stage img').getAttribute('alt'),'Background_009_001');
+  await p.keyboard.press('Escape');
+  await p.locator('.gallery-dialog[open]').waitFor({state:'detached'});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+});
+
+test('switching between timeline and long scroll preserves the active scene',async t=>{
+  const p=await (await setup(t)).newPage();
+  await p.goto(site+'#story/act01/0101Adv04/timeline');
+  const selected=p.locator('[data-scene="act01-0101Adv04"][aria-current=true]');
+  await selected.waitFor();
+  await p.locator('.editions button').last().click();
+  await p.locator('.leaves button[aria-current=true]').waitFor();
+  assert.match(p.url(),/0101Adv04\/scroll/);
+  await p.locator('.editions button').first().click();
+  await selected.waitFor();
+  await p.locator('.travelling-print').waitFor({state:'detached'});
+  assert.match(p.url(),/0101Adv04\/timeline/);
+});
+
+test('small-screen reading, world index and about sections stay accessible',async t=>{
+  const p=await (await setup(t,false,'en')).newPage();
+  await p.setViewportSize({width:320,height:700});
+  await p.goto(site+'#credits');
+  await p.locator('.credits-front button').first().click();
+  await p.locator('.credits-paper').waitFor();
+  assert.equal(new URL(p.url()).hash,'#credits/rights');
+  await p.goBack();
+  await p.locator('.rose-window').waitFor();
+  await p.goto(site+'#records');
+  const jump=p.locator('.records-jump');
+  await jump.click();
+  await p.locator('.records-group button').nth(1).click();
+  assert.equal(await jump.getAttribute('aria-expanded'),'false');
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.goto(site+'#evidence');
+  await p.locator('.evidence-act-tabs button').last().click();
+  await p.locator('.evidence-chapter-tabs button').first().waitFor();
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.goto(site+'#story/act01/0101Trial01/read');
+  await p.locator('main:lang(en) .book-tools .line-count').waitFor();
+  for(const selector of ['.line-count','.play-entry','.script-switch','details summary']) {
+    const box=await p.locator('.book-tools '+selector).first().boundingBox();
+    assert.ok(box && box.x>=0 && box.x+box.width<=320,selector);
+  }
+});
+
+async function atTrial(t,id,label){
+  const page=await (await setup(t)).newPage();
+  await page.goto(site+'#story/act01/'+id+'/read/'+id+'_'+label+'/scroll');
+  await page.locator('.play-entry').waitFor();
+  return page;
+}
+
+test('Coco: the highlighted words target different replies, Auto waits, and a rejection returns to the statement',async t=>{
+  const p=await atTrial(t,'0102Trial03','Coco002');
+  assert.equal(await p.locator('.transcript .utterance').count(),17);
+  await p.locator('.play-entry').click();
+  const words=p.locator('.debate-line [data-objection]');
+  await words.first().waitFor();
+  assert.deepEqual(await words.allTextContents(),['自杀','事故','病死']);
+  await p.locator('.replay-stage audio').first().evaluate(a=>a.dispatchEvent(new Event('ended')));
+  assert.match(p.url(),/Coco002/);
+  await words.first().click();
+  const replies=p.locator('.court-options [data-reply]');
+  assert.deepEqual(await replies.allTextContents(),['是自杀']);
+  await p.keyboard.press('Escape');
+  await p.locator('.court-options').waitFor({state:'detached'});
+  await words.nth(1).click();
+  assert.deepEqual(await replies.allTextContents(),['是事故']);
+  await p.locator('.verdict-back').click();
+  await words.first().click();
+  await replies.first().click();
+  await p.waitForURL(/Ema003/);
+  await p.locator('.replay-auto').evaluate(b=>{if(b.getAttribute('aria-pressed')==='true')b.click()});
+  assert.equal(await p.locator('.transcript .utterance').count(),9);
+  for(let row=18;row<=25;row++){
+    await p.keyboard.press('ArrowRight');
+    await p.locator('[data-row="'+row+'"][aria-current=true]').waitFor();
+  }
+  await p.keyboard.press('ArrowRight');
+  await p.waitForURL(/Coco002/);
+  await words.nth(1).click();
+  await replies.first().click();
+  await p.waitForURL(/Ema009/);
+  assert.equal(await p.locator('.transcript [data-row="25"]').count(),0);
+  assert.equal(await p.locator('.transcript [data-row="35"]').count(),0);
+});
+
+test('a follow-up stays open until the player picks a response on mobile',async t=>{
+  const p=await atTrial(t,'0101Trial01','Ema008');
+  await p.setViewportSize({width:390,height:844});
+  await p.locator('.play-entry').click();
+  await p.keyboard.press('ArrowRight');
+  await p.locator('.court-options').waitFor();
+  assert.deepEqual(await p.locator('.court-options [data-reply]').allTextContents(),['手指','魔法','吹气']);
+  await p.keyboard.press('ArrowRight');
+  assert.match(p.url(),/Ema008/);
+  await p.locator('.court-options [data-reply$="Choice004"]').click();
+  await p.waitForURL(/Ema018/);
+});
+
+test('evidence can be inspected and confirmed, wrong exhibits retry the prompt, correct evidence can lead to a witness',async t=>{
+  const p=await atTrial(t,'0104Trial06','Ema026');
+  await p.locator('.play-entry').click();
+  await p.locator('.replay-auto').evaluate(b=>b.click());
+  const confirm=p.locator('.trial-exhibit [data-reply]');
+  await p.keyboard.press('ArrowRight');
+  await p.locator('.trial-book').waitFor();
+  assert.equal(await confirm.count(),0);
+  await p.locator('[data-item$="__evidence_4-2"]').click();
+  assert.match(p.url(),/Ema026/);
+  await confirm.click();
+  await p.waitForURL(/Ema027/);
+  for(let i=55;i<=57;i++){
+    await p.keyboard.press('ArrowRight');
+    await p.locator('[data-row="'+i+'"][aria-current=true]').waitFor();
+  }
+  await p.keyboard.press('ArrowRight');
+  await p.waitForURL(/Ema026/);
+  await p.keyboard.press('ArrowRight');
+  await p.locator('[data-item$="__evidence_4-3"]').click();
+  assert.equal(await p.locator('.trial-exhibit strong').textContent(),'安眠药');
+  await confirm.click();
+  await p.waitForURL(/Ema036/);
+  for(let i=70;i<=91;i++){
+    await p.keyboard.press('ArrowRight');
+    await p.locator('[data-row="'+i+'"][aria-current=true]').waitFor();
+  }
+  await p.keyboard.press('ArrowRight');
+  await p.locator('[data-item$="__witness_Alisa"]').click();
+  assert.equal(await p.locator('.trial-exhibit strong').textContent(),'紫藤亚里沙');
+  await confirm.click();
+  await p.waitForURL(/Ema068/);
+  // The 38th record is an inventory update, not spoken dialogue.
+  assert.equal(await p.locator('.transcript .utterance').count(),37);
+  assert.equal(await p.locator('[data-row="156"]').count(),0);
+});
+
+test('Act II carries the unlocked argument from reading into Japanese replay',async t=>{
+  const p=await (await setup(t)).newPage();
+  await p.goto(site+'#story/act02/0201Trial02/read/0201Trial02_Sherry004/scroll');
+  await p.locator('.trial-options [data-reply$="Choice002"]').waitFor();
+  assert.equal(await p.locator('.trial-options [data-reply$="Choice004"]').count(),0);
+  await p.locator('.trial-options [data-reply$="Choice002"]').click();
+  await p.locator('.trial-retry').click();
+  await p.locator('[data-row="7"] .quotation').click();
+  await p.locator('.trial-options [data-reply$="Choice004"]').waitFor();
+  await p.locator('.script-switch button').last().click();
+  await p.locator('.play-entry').click();
+  await p.locator('.debate-line [data-objection]').first().click();
+  await p.locator('.court-options [data-reply$="Choice004"]').click();
+  await p.locator('[data-row="69"][aria-current=true]').waitFor();
+  assert.equal(await p.locator('.transcript .utterance').count(),30);
 });

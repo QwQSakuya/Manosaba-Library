@@ -24,6 +24,7 @@ async function init(url:string) {
     const scope=part.progress;
     index.push({scope,key:fold(scene.id+scene.title),hit:{section:'story',name:scene.title,caption:prefix,href:href+'/timeline',snippet:''}});
     for(const [id,zh,ja] of scene.options) {
+      if(id==='Common_Return')continue; // Game navigation, not an answer.
       index.push({scope,key:fold(id+zh),alt:ja,altKey:fold(ja),hit:{section:'story',name:'Choice',caption:prefix,
         href:href+id+'/timeline',snippet:zh}});
     }
@@ -43,14 +44,15 @@ self.onmessage=async({data}:MessageEvent<Request>)=>{
     await (ready??=init(url));
     const words=query.trim().split(/\s+/).map(fold).filter(Boolean);
     const hits:Hit[]=[];
-    let total=0;
+    let total=0, restricted=false;
     if(words.length) for(const item of index) {
-      if(item.scope>limit || (scope==='story' && item.hit.section!=='story') || (scope==='refs' && item.hit.section==='story')) continue;
+      if((scope==='story' && item.hit.section!=='story') || (scope==='refs' && item.hit.section==='story')) continue;
       if(!words.every(q=>item.key.includes(q)||item.altKey?.includes(q))) continue;
+      if(item.scope>limit){restricted=true;continue;}
       if(total++<offset || hits.length>=45) continue;
       const jp=words.some(q=>!item.key.includes(q));
       hits.push({...item.hit,jp,snippet:jp?item.alt!:item.hit.snippet});
     }
-    self.postMessage({id,hits,total});
+    self.postMessage({id,hits,total,restricted});
   }catch{ready=undefined; index.length=0; self.postMessage({id,error:true});}
 };

@@ -1,5 +1,5 @@
 import { dismiss } from '../../components/dismiss';
-import {useState, useRef, useLayoutEffect} from 'react';
+import {useEffect, useState, useRef, useLayoutEffect} from 'react';
 import nave from '../../../assets/cg/background/Background_009_001.webp?url';
 import books from '../../../assets/cg/background/Background_012_001.webp?url';
 import court from '../../../assets/cg/background/Background_013_001.webp?url';
@@ -28,14 +28,27 @@ const accomplices: { name: string; work: string; href?: string }[] = [
   { name: '寄居蟹', work: '校对', href: 'https://space.bilibili.com/688718224' },
 ];
 
+const chapters = ['rights','team','sources','contribute','notice'];
+function currentSection() {
+  return typeof location==='undefined' ? -1 : chapters.indexOf(location.hash.split('/')[1]);
+}
+function turn(index:number) {
+  location.hash = index<0 ? 'credits' : 'credits/'+chapters[index];
+}
+
 export default function Credits({ t, logo }: { t: Translate; logo: string }) {
-  const [page,turn]=useState(-1);
+  const [page,setPage]=useState(currentSection);
+  useEffect(()=>{
+    const sync=()=>setPage(currentSection());
+    window.addEventListener('hashchange',sync);
+    return ()=>window.removeEventListener('hashchange',sync);
+  },[]);
   const links=['creditsRights','ourTeam','creditsReferences','contribute','creditsDisclaimer'] as const;
   const cover=useRef<HTMLElement>(null);
   const pane=useRef<HTMLDivElement>(null);
   const first=useRef(true);
   useLayoutEffect(()=>{
-    if(first.current){ first.current=false;return; }
+    if(first.current){ first.current=false;if(page<0)return; }
     if (page>=0) {
       pane.current?.focus({preventScroll:true});
       if(innerWidth<820) pane.current?.scrollIntoView({block:'start'});
